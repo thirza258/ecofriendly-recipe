@@ -1,0 +1,41 @@
+from django.urls import path
+
+from .views import (
+    AchievementListView,
+    CustomerListView,
+    EmployeeListView,
+    FlavorsView,
+    GameConfigView,
+    HealthView,
+    IngredientListView,
+    LeaderboardView,
+    OrderHistoryView,
+    OrderListCreateView,
+    ProfileView,
+    ProgressionView,
+    ReportListCreateView,
+    SaveView,
+    StatisticsView,
+    UpgradeListView,
+    UpgradePurchaseView,
+)
+
+urlpatterns = [
+    path("health/", HealthView.as_view(), name="health"),
+    path("game/config/", GameConfigView.as_view(), name="game-config"),
+    path("game/flavors/", FlavorsView.as_view(), name="flavors"),
+    path("game/ingredients/", IngredientListView.as_view(), name="ingredients"),
+    path("game/customers/", CustomerListView.as_view(), name="customers"),
+    path("game/save/", SaveView.as_view(), name="save"),
+    path("game/orders/", OrderListCreateView.as_view(), name="orders"),
+    path("game/orders/history/", OrderHistoryView.as_view(), name="order-history"),
+    path("game/progression/", ProgressionView.as_view(), name="progression"),
+    path("game/upgrades/", UpgradeListView.as_view(), name="upgrades"),
+    path("game/upgrades/purchase/", UpgradePurchaseView.as_view(), name="upgrade-purchase"),
+    path("game/employees/", EmployeeListView.as_view(), name="employees"),
+    path("game/achievements/", AchievementListView.as_view(), name="achievements"),
+    path("game/statistics/", StatisticsView.as_view(), name="statistics"),
+    path("game/leaderboard/", LeaderboardView.as_view(), name="leaderboard"),
+    path("game/profile/", ProfileView.as_view(), name="profile"),
+    path("game/reports/", ReportListCreateView.as_view(), name="reports"),
+]

@@ -1,50 +1,32 @@
-# React + TypeScript + Vite
+# DinnerBits — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + TypeScript + Vite game client.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
-
-- Configure the top-level `parserOptions` property like this:
-
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+npm install
+npm run dev        # http://localhost:5173 (proxies /api to :8000)
+npm run test:run   # Vitest domain tests
+npm run build      # type-check + production build
+npm run lint
 ```
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+Architecture and gameplay documentation live in the repository root:
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
+- `../docs/GAME_ARCHITECTURE.md`
+- `../docs/FLAVOR_SYSTEM.md`
+- `../docs/GAME_DESIGN.md`
+- `../docs/ASSET_GUIDELINES.md`
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
-```
+Production is served by Nginx from the multi-stage `Dockerfile`; the API is proxied under
+`/api/`. The game is local-first and playable without the backend. `VITE_API_URL` can
+override the default `/api/v1` API base at build time.
+
+Source map:
+
+- `src/game/domain` — pure deterministic engine (tests in `tests/`)
+- `src/game/stores` — Zustand game/settings state + real-time tick
+- `src/game/components` — four panes and dialogs
+- `src/game/screens` — menu, new game, gameplay, creative, challenges
+- `src/game/sprites` — procedural pixel-art registry
+- `src/game/services` — local saves, optional cloud sync, WebAudio
+- `src/index.css` — theme, pixel panel/button/meter primitives, keyframes

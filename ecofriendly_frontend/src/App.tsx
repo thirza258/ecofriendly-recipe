@@ -1,153 +1,135 @@
-import { useState } from "react";
-import service from "./service";
+import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
+import { useGameStore } from "./game/stores/gameStore";
+import { useSettingsStore } from "./game/stores/settingsStore";
+import { useAudioUnlock, useSettingsEffects } from "./game/hooks/useEnvironment";
+import { MainMenu } from "./game/screens/MainMenu";
+import { NewGameScreen } from "./game/screens/NewGameScreen";
+import { Gameplay } from "./game/screens/Gameplay";
+import { CreativeKitchen } from "./game/screens/CreativeKitchen";
+import { ChallengeKitchen } from "./game/screens/ChallengeKitchen";
+import { SettingsModal } from "./game/components/modals/SettingsModal";
+import { HelpModal } from "./game/components/modals/HelpModal";
+import { CreditsModal } from "./game/components/modals/CreditsModal";
+import { LoadGameModal } from "./game/components/modals/LoadGameModal";
+import { ToastStack } from "./game/components/ui/ToastStack";
+import { PixelIcon } from "./game/sprites/icons";
 
-interface Response {
-  response: string;
-  recipes: Recipe[];
+class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("DinnerBits crashed", error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="app-bg flex min-h-screen items-center justify-center p-4">
+          <div className="pixel-panel max-w-md p-5 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center border-2 border-black/50 bg-tomato-500/10 text-tomato-400">
+              <PixelIcon name="flame" size={28} />
+            </div>
+            <h1 className="mt-3 font-arcade text-[0.7rem] text-cream-100">
+              The kitchen caught fire
+            </h1>
+            <p className="mt-2 text-[0.72rem] leading-relaxed text-cream-300/55">
+              Something unexpected happened. Your autosave is kept in local storage and should
+              still be available when you reload.
+            </p>
+            <pre className="mt-2 max-h-24 overflow-auto border border-white/10 bg-black/25 p-2 text-left text-[0.55rem] text-tomato-400/80">
+              {this.state.error.message}
+            </pre>
+            <div className="mt-3 flex justify-center gap-2">
+              <button
+                type="button"
+                className="pixel-btn pixel-btn-primary"
+                onClick={() => window.location.reload()}
+              >
+                Reload DinnerBits
+              </button>
+              <button
+                type="button"
+                className="pixel-btn"
+                onClick={() => {
+                  try {
+                    localStorage.removeItem("dinnerbits.settings.v1");
+                  } catch {
+                    // ignore
+                  }
+                  window.location.reload();
+                }}
+              >
+                Reset settings
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
-interface Recipe {
-  title: string;
-  ingredients: string;
-  instructions: string;
-  url: string;
-}
+function DinnerBitsApp() {
+  const screen = useGameStore((state) => state.screen);
+  useAudioUnlock();
+  useSettingsEffects();
+  const setFullscreen = useSettingsStore((state) => state.setFullscreen);
 
-function App() {
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState("");
-  const [cards, setCards] = useState<Recipe[]>([]); // Ensure cards is an array
-  const [responseMessage, setResponseMessage] = useState(
-    "What recipes do you want to see?"
-  );
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, [setFullscreen]);
 
-
-
-  const formatList = (text: string) => {
-    return text
-      .split(/[;.]/) 
-      .map((item) => item.trim()) 
-      .filter((item) => item.length > 0); 
-  };
-
-  const handleSearch = async () => {
-    if (!query.trim()) {
-      setError("Please enter a search query");
-      return;
-    }
-
-    setError("");
-    setLoading(true);
-
-    try {
-      const res: Response = await service.searchRecipes(query);
-
-      if (res && res.recipes) {
-        setResponseMessage(res.response || "Here are your recipe results:");
-        setCards(res.recipes);
-      } else {
-        setResponseMessage("No recipes found. Try another search!");
-        setCards([]);
-      }
-    } catch {
-      setError("An error occurred while fetching recipes.");
-      setCards([]); // Ensure cards is reset on error
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    const saveOnExit = () => {
+      const { progress, saveNow } = useGameStore.getState();
+      if (progress) saveNow(true);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") saveOnExit();
+    };
+    window.addEventListener("beforeunload", saveOnExit);
+    window.addEventListener("pagehide", saveOnExit);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", saveOnExit);
+      window.removeEventListener("pagehide", saveOnExit);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   return (
-    <div className="relative flex flex-col items-center justify-center min-h-screen p-6 bg-gray-100">
-    {/* Background Images */}
-    <img
-      src="/undraw_chef.svg"
-      alt="Chef"
-      className="absolute w-40 opacity-90  top-[10%] left-[5%] pointer-events-none"
-    />
-    <img
-      src="/undraw_breakfast.svg"
-      alt="Breakfast"
-      className="absolute w-40 opacity-80  bottom-[15%] right-[10%] pointer-events-none"
-    />
+    <div className="app-bg min-h-[100dvh]">
+      {screen === "menu" && <MainMenu />}
+      {screen === "newgame" && <NewGameScreen />}
+      {screen === "gameplay" && <Gameplay />}
+      {screen === "creative" && <CreativeKitchen />}
+      {screen === "challenge" && <ChallengeKitchen />}
 
-    <div className="w-full max-w-2xl mt-40 text-center">
-      <h1 className="text-4xl font-semibold text-gray-800">
-        Your Eco-Friendly Recipe Recommendations
-      </h1>
-
-      {error && <p className="mt-2 text-red-500">{error}</p>}
-
-      <div className="mt-4 flex items-center border border-gray-300 rounded-lg shadow-sm">
-        <input
-          type="text"
-          placeholder="Search recipes..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="w-full p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-l-lg"
-          aria-label="Search recipes"
-        />
-        <button
-          onClick={handleSearch}
-          className={`p-3 text-white font-semibold rounded-r-lg transition ${
-            loading
-              ? "bg-blue-300 cursor-not-allowed"
-              : "bg-blue-500 hover:bg-blue-600"
-          }`}
-          disabled={loading}
-        >
-          {loading ? "Searching..." : "Search"}
-        </button>
-      </div>
-    </div>
-
-
-      <p className="mt-6 text-lg text-gray-700">{responseMessage}</p>
-
-      {loading ? (
-        <p className="mt-6 text-lg text-gray-700">Loading recommendations...</p>
-      ) : (
-        <div className="mt-6 grid grid-cols-1 gap-6 w-full max-w-4xl mb-40">
-          {cards.length > 0 ? (
-            cards.map((card, index) => (
-              <a
-                key={index}
-                href={card.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-4 bg-white shadow-lg rounded-2xl border border-gray-200 cursor-pointer hover:shadow-xl transition block"
-              >
-                <h3 className="text-xl font-semibold text-gray-800">
-                  {card.title}
-                </h3>
-
-                <p className="mt-2 text-gray-600">
-                  <strong>Ingredients:</strong>
-                </p>
-                <ul className="list-disc list-inside text-gray-600">
-                  {formatList(card.ingredients).map((ingredient, i) => (
-                    <li key={i}>{ingredient}</li>
-                  ))}
-                </ul>
-
-                <p className="mt-2 text-gray-600">
-                  <strong>Instructions:</strong>
-                </p>
-                <ol className="list-decimal list-inside text-gray-600">
-                  {formatList(card.instructions).map((step, i) => (
-                    <li key={i}>{step}</li>
-                  ))}
-                </ol>
-              </a>
-            ))
-          ) : (
-            <p className="text-gray-700 text-lg"></p>
-          )}
-        </div>
-      )}
+      <SettingsModal />
+      <HelpModal />
+      <CreditsModal />
+      <LoadGameModal />
+      <ToastStack />
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <DinnerBitsApp />
+    </ErrorBoundary>
+  );
+}

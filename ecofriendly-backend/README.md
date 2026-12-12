@@ -1,47 +1,50 @@
-# Eco Friendly AI Backend
+# DinnerBits — Backend
 
-This is the backend for the Eco Friendly AI project. It is a Django application that serves as the API for the project. Thank you to WWF and FloridaMilk for the recipes data. All rights about the recipes are reserved for them.
+Django 6 + Django REST Framework API for saves, anonymous players, server-verified
+orders, reports, progression, and leaderboards. Gameplay runs in the browser; the API is
+never on the critical path.
 
+## Local setup
 
-## Setup Instructions
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_game
+python manage.py runserver 8000
+```
 
-1. **Create a Virtual Environment:**
-    ```sh
-    python -m venv env
-    ```
+API docs: http://localhost:8000/api/docs/  
+Health: http://localhost:8000/api/v1/health/
 
-2. **Activate the Virtual Environment:**
-    - On macOS and Linux:
-      ```sh
-      source env/bin/activate
-      ```
-    - On Windows:
-      ```sh
-      .\env\Scripts\activate
-      ```
+The frontend Vite dev server proxies `/api` to this port.
 
-3. **Install Dependencies:**
-    ```sh
-    pip install -r requirements.txt
-    ```
+## Tests
 
-4. **Configure Environment Variables:**
-    - Copy the example environment file to create your own environment configuration:
-      ```sh
-      cp env.example .env
-      ```
+```bash
+python manage.py test game
+python manage.py check
+```
 
-5. **Import Research Data:**
-    ```sh
-    python manage.py import_research
-    ```
+27 tests cover token auth and ownership, save round-trips/checksums/inventory sync,
+idempotent server-computed orders, upgrade transactions, reports, leaderboards,
+and deterministic flavor math.
 
-6. **Apply Migrations:**
-    ```sh
-    python manage.py migrate
-    ```
+## Catalog seeding
 
-7. **Run the Django Development Server:**
-    ```sh
-    python manage.py runserver
-    ```
+`game/data/catalogs.json` is generated from the frontend's canonical game data and loaded
+by `python manage.py seed_game` (idempotent). It contains 39 ingredients, 10 customers,
+9 upgrades, 5 employees, and 18 achievements. The Docker entrypoint runs migrations,
+seeding, collectstatic, then Gunicorn.
+
+## Storage
+
+SQLite is used when `DATABASE_URL` is not set. Docker Compose sets PostgreSQL 16 and a
+named volume. No database or API ports are published by the compose stack; only Nginx on
+host port **7345** is exposed.
+
+## API
+
+See `../docs/API_SPECIFICATION.md`. Player endpoints require an anonymous
+`X-Player-Token` UUID header. Public catalog endpoints, health, and the leaderboard do not.
+Never deploy with the example secret; set `SECRET_KEY` and `POSTGRES_PASSWORD` in `.env`.

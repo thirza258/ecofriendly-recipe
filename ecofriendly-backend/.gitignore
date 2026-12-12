@@ -4,3 +4,8 @@ __pycache__/
 db.sqlite3
 test.ipynb
 arXiv_scientific dataset.csv
+.venv/
+staticfiles/
+*.log
+.pytest_cache/
+*.pyc
