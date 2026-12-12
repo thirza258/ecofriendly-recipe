@@ -104,17 +104,33 @@ Add keyframes in `src/index.css` next to the existing animation utilities. Names
 
 ## Audio
 
-`services/audio.ts` synthesizes all audio with the Web Audio API:
+`services/audio.ts` routes everything through master/music/SFX gain buses.
 
-- Master/music/SFX gain buses.
-- Original tones for clicks, ingredient pops, cooking start, ready bell, serve chime,
-  perfect fanfare, coins, errors, arrivals, upgrades, achievements, and day end.
-- A generative ambient loop (sine/triangle pads and sparse pentatonic notes) starts only
-  after a user gesture.
-- Volumes are independent and persisted; the game remains playable with audio unavailable.
+### Background score
 
-To add a SFX: add it to the `SfxName` union and implement a small oscillator/noise recipe.
-Do not ship sampled audio unless a licensing asset pipeline is added.
+The game ships **“Cozy Ember”**, an original 62.6-second waltz in F major:
+
+- 92 BPM, 3/4; felt-piano comping, celesta melody, upright bass, brushed waltz
+  accompaniment, warm pad, very quiet vinyl texture, and a stereo comb/allpass room tail.
+- Stored at `public/audio/cozy-ember.mp3` (160 kbps stereo, 44.1 kHz) and looped through a
+  Web Audio `AudioBufferSourceNode` so the existing music-volume slider applies directly.
+- Generated from scratch by `scripts/generate-cozy-song.mjs` using only mathematical
+  oscillators, envelopes, deterministic noise, and the `@breezystack/lamejs` MP3 encoder.
+  No samples or third-party recordings are involved.
+- Regenerate with `npm run music:generate`.
+- If the file cannot be loaded or decoded, the engine falls back to a generative ambient
+  loop. Music starts only after a user gesture.
+- Practical: keep the loop seam faded, master below clipping (peak ≈ 0.8 after decode),
+  and regenerate + test in a browser after changing the arrangement.
+
+### Sound effects
+
+All SFX are synthesized live with oscillators and filtered noise: clicks, ingredient pops,
+cooking start, ready bell, serve chime, perfect fanfare, coins, errors, arrivals, upgrades,
+achievements, and day end. To add one, extend the `SfxName` union and implement a small
+oscillator/noise recipe.
+
+Volumes are independent and persisted; the game remains playable with audio unavailable.
 
 ## UI composition rules
 

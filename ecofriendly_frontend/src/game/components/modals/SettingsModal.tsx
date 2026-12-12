@@ -1,10 +1,17 @@
 import { useRef, useState } from "react";
 import { useGameStore } from "../../stores/gameStore";
 import { useSettingsStore } from "../../stores/settingsStore";
-import { DIFFICULTY_DESCRIPTIONS, GAME_SPEED_OPTIONS } from "../../domain/config";
+import {
+  DIFFICULTY_DESCRIPTIONS,
+  DIFFICULTY_LABELS,
+  GAME_SPEED_OPTIONS,
+} from "../../domain/config";
 import type { GameDifficulty } from "../../domain/types";
 import { PixelIcon } from "../../sprites/icons";
+import { MUSIC_CREDIT, MUSIC_TITLE } from "../../services/audio";
+import { LANGUAGES } from "../../i18n";
 import { Modal } from "../ui/Modal";
+import { t } from "../../i18n";
 
 function Toggle({
   checked,
@@ -110,14 +117,14 @@ export function SettingsModal() {
         settings.setFullscreen(true);
       }
     } catch {
-      setFullscreenError("Fullscreen is blocked by this browser. Try the browser's own fullscreen.");
+      setFullscreenError(t("Fullscreen is blocked by this browser. Try the browser's own fullscreen."));
     }
   };
 
   const downloadSave = () => {
     const data = exportCurrentSave();
     if (!data) {
-      notify("No game to export", "Start a restaurant first.", "error");
+      notify(t("No game to export"), t("Start a restaurant first."), "error");
       return;
     }
     const blob = new Blob([data], { type: "application/json" });
@@ -127,7 +134,7 @@ export function SettingsModal() {
     link.download = `dinnerbits-day-${progress?.day ?? 1}-save.json`;
     link.click();
     URL.revokeObjectURL(url);
-    notify("Save exported", "Keep that file somewhere safe.", "success", "save");
+    notify(t("Save exported"), t("Keep that file somewhere safe."), "success", "save");
   };
 
   const importFile = async (file: File | null) => {
@@ -138,15 +145,15 @@ export function SettingsModal() {
         setOpen(false);
       }
     } catch {
-      notify("Could not read file", "Try exporting the save again.", "error");
+      notify(t("Could not read file"), t("Try exporting the save again."), "error");
     }
   };
 
   return (
     <Modal
       open={open}
-      title="Settings"
-      subtitle="Make the kitchen comfortable for you."
+      title={t("Settings")}
+      subtitle={t("Make the kitchen comfortable for you.")}
       icon="gear"
       onClose={() => setOpen(false)}
       size="lg"
@@ -158,13 +165,13 @@ export function SettingsModal() {
             className="pixel-btn pixel-btn-ghost"
             onClick={() => {
               settings.resetSettings();
-              notify("Settings reset", "Back to the house defaults.", "info", "gear");
+              notify(t("Settings reset"), t("Back to the house defaults."), "info", "gear");
             }}
           >
-            Reset defaults
+            {t("Reset defaults")}
           </button>
           <button type="button" className="pixel-btn pixel-btn-primary" onClick={() => setOpen(false)}>
-            Done
+            {t("Done")}
           </button>
         </>
       }
@@ -173,23 +180,30 @@ export function SettingsModal() {
         <section>
           <h3 className="micro-label mb-1 flex items-center gap-1.5 text-cream-300/55">
             <PixelIcon name="sound" size={9} className="text-tide-300" />
-            Audio
+            {t("Audio")}
           </h3>
           <div className="pixel-panel-soft px-2.5 py-1">
+            <div className="flex items-center justify-between border-b border-white/5 py-1.5">
+              <span className="flex items-center gap-1.5 text-[0.62rem] text-cream-300/55">
+                <PixelIcon name="music" size={9} className="text-ember-400" />
+                {t("Now playing:")} <span className="text-cream-100/80">{MUSIC_TITLE}</span>
+              </span>
+              <span className="text-[0.5rem] text-cream-300/30">{t(MUSIC_CREDIT)}</span>
+            </div>
             <VolumeSlider
-              label="Master volume"
+              label={t("Master volume")}
               value={settings.masterVolume}
               onChange={settings.setMasterVolume}
               icon="sound"
             />
             <VolumeSlider
-              label="Music"
+              label={t("Music")}
               value={settings.musicVolume}
               onChange={settings.setMusicVolume}
               icon="music"
             />
             <VolumeSlider
-              label="Sound effects"
+              label={t("Sound effects")}
               value={settings.sfxVolume}
               onChange={settings.setSfxVolume}
               icon="sparkle"
@@ -198,11 +212,11 @@ export function SettingsModal() {
 
           <h3 className="micro-label mb-1 mt-3 flex items-center gap-1.5 text-cream-300/55">
             <PixelIcon name="star" size={9} className="text-ember-400" />
-            Gameplay
+            {t("Gameplay")}
           </h3>
           <div className="pixel-panel-soft px-2.5 py-1">
             <div className="border-b border-white/5 py-2">
-              <div className="text-[0.72rem] font-bold text-cream-100/80">Game speed</div>
+              <div className="text-[0.72rem] font-bold text-cream-100/80">{t("Game speed")}</div>
               <div className="mt-1 flex flex-wrap gap-1">
                 {GAME_SPEED_OPTIONS.map((speed) => (
                   <button
@@ -218,7 +232,9 @@ export function SettingsModal() {
             </div>
             <div className="border-b border-white/5 py-2">
               <div className="text-[0.72rem] font-bold text-cream-100/80">
-                Difficulty {progress ? "(current restaurant)" : "(new restaurants)"}
+                {progress
+                  ? t("Difficulty (current restaurant)")
+                  : t("Difficulty (new restaurants)")}
               </div>
               <div className="mt-1 grid grid-cols-3 gap-1">
                 {(["cozy", "classic", "chaotic"] as GameDifficulty[]).map((difficulty) => (
@@ -232,7 +248,7 @@ export function SettingsModal() {
                         : "border-white/10 bg-black/15 text-cream-300/50 hover:border-white/25"
                     }`}
                   >
-                    {difficulty}
+                    {DIFFICULTY_LABELS[difficulty]}
                   </button>
                 ))}
               </div>
@@ -243,20 +259,20 @@ export function SettingsModal() {
             <Toggle
               checked={settings.autoSave}
               onChange={settings.setAutoSave}
-              label="Autosave"
-              hint="Save every 30 seconds and after important moments."
+              label={t("Autosave")}
+              hint={t("Save every 30 seconds and after important moments.")}
             />
             <Toggle
               checked={settings.cloudSync}
               onChange={() => settings.toggleCloudSync()}
-              label="Cloud sync (optional)"
-              hint="Back up saves and send server-verified orders when the API is reachable. The game stays playable offline."
+              label={t("Cloud sync (optional)")}
+              hint={t("Back up saves and send server-verified orders when the API is reachable. The game stays playable offline.")}
             />
             <Toggle
               checked={settings.fullscreen}
               onChange={() => void toggleFullscreen()}
-              label="Fullscreen"
-              hint="Use the whole screen for service."
+              label={t("Fullscreen")}
+              hint={t("Use the whole screen for service.")}
             />
             {fullscreenError && (
               <p className="pb-1.5 text-[0.55rem] text-tomato-400">{fullscreenError}</p>
@@ -267,33 +283,32 @@ export function SettingsModal() {
         <section>
           <h3 className="micro-label mb-1 flex items-center gap-1.5 text-cream-300/55">
             <PixelIcon name="eye" size={9} className="text-plum-300" />
-            Accessibility & display
+            {t("Accessibility & display")}
           </h3>
           <div className="pixel-panel-soft px-2.5 py-1">
             <Toggle
               checked={settings.reducedMotion}
               onChange={() => settings.toggleReducedMotion()}
-              label="Reduced motion"
-              hint="Turns off bobbing, steam, and ambient animations."
+              label={t("Reduced motion")}
+              hint={t("Turns off bobbing, steam, and ambient animations.")}
             />
             <div className="border-b border-white/5 py-2">
               <div className="text-[0.72rem] font-bold text-cream-100/80">
-                Flavor identity
+                {t("Flavor identity")}
               </div>
               <p className="text-[0.6rem] leading-snug text-cream-300/40">
-                Every flavor is always labeled with its name as well as its color, so color is
-                never the only way to read a recipe.
+                {t("Every flavor is always labeled with its name as well as its color, so color is never the only way to read a recipe.")}
               </p>
             </div>
             <Toggle
               checked={settings.showFlavorNumbers}
               onChange={() => settings.toggleShowFlavorNumbers()}
-              label="Show 0–5 flavor numbers"
-              hint="Turn off for a cleaner, more visual pantry."
+              label={t("Show 0–5 flavor numbers")}
+              hint={t("Turn off for a cleaner, more visual pantry.")}
             />
             <div className="py-2">
               <div className="flex items-center justify-between">
-                <span className="text-[0.72rem] font-bold text-cream-100/80">Interface size</span>
+                <span className="text-[0.72rem] font-bold text-cream-100/80">{t("Interface size")}</span>
                 <span className="text-[0.6rem] text-cream-300/40">
                   {Math.round(settings.uiScale * 100)}%
                 </span>
@@ -306,16 +321,25 @@ export function SettingsModal() {
                 value={settings.uiScale}
                 onChange={(event) => settings.setUiScale(Number(event.target.value))}
                 className="mt-1.5 w-full"
-                aria-label="Interface size"
+                aria-label={t("Interface size")}
               />
             </div>
             <div className="border-t border-white/5 py-2">
-              <div className="text-[0.72rem] font-bold text-cream-100/80">Language</div>
-              <select className="pixel-select mt-1" value="en" disabled aria-label="Language">
-                <option value="en">English</option>
+              <div className="text-[0.72rem] font-bold text-cream-100/80">{t("Language")}</div>
+              <select
+                className="pixel-select mt-1"
+                value={settings.language}
+                onChange={(event) => settings.setLanguage(event.target.value as typeof settings.language)}
+                aria-label={t("Language")}
+              >
+                {LANGUAGES.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.native}
+                  </option>
+                ))}
               </select>
-              <p className="mt-0.5 text-[0.52rem] text-cream-300/30">
-                More languages are planned for a future update.
+              <p className="mt-0.5 text-[0.52rem] leading-snug text-cream-300/30">
+                {t("Interface and gameplay text. Long-form lore may remain in English while translations are reviewed.")}
               </p>
             </div>
           </div>
@@ -324,16 +348,16 @@ export function SettingsModal() {
             <>
               <h3 className="micro-label mb-1 mt-3 flex items-center gap-1.5 text-cream-300/55">
                 <PixelIcon name="save" size={9} className="text-sage-300" />
-                Save management
+                {t("Save management")}
               </h3>
               <div className="pixel-panel-soft px-2.5 py-2">
                 <p className="text-[0.58rem] leading-snug text-cream-300/40">
-                  Saves live in this browser. A backup of the previous autosave is kept automatically.
+                  {t("Saves live in this browser. A backup of the previous autosave is kept automatically.")}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <button type="button" className="pixel-btn pixel-btn-sm" onClick={() => saveNow()}>
                     <PixelIcon name="save" size={9} />
-                    Save now
+                    {t("Save now")}
                   </button>
                   <button
                     type="button"
@@ -341,7 +365,7 @@ export function SettingsModal() {
                     onClick={downloadSave}
                   >
                     <PixelIcon name="right" size={9} />
-                    Export save
+                    {t("Export save")}
                   </button>
                   <button
                     type="button"
@@ -349,7 +373,7 @@ export function SettingsModal() {
                     onClick={() => fileRef.current?.click()}
                   >
                     <PixelIcon name="left" size={9} />
-                    Import save
+                    {t("Import save")}
                   </button>
                   <input
                     ref={fileRef}
@@ -365,6 +389,16 @@ export function SettingsModal() {
               </div>
             </>
           )}
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/5 pt-2 text-[0.55rem] text-cream-300/35">
+            <span>{t("DinnerBits is a personal, non-commercial Nevatal project.")}</span>
+            <a className="link-underline hover:text-cream-100" href="/privacy.html" target="_blank" rel="noopener noreferrer">
+              {t("Privacy Policy")}
+            </a>
+            <a className="link-underline hover:text-cream-100" href="/terms.html" target="_blank" rel="noopener noreferrer">
+              {t("Terms of Service")}
+            </a>
+          </div>
         </section>
       </div>
     </Modal>

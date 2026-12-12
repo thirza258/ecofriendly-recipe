@@ -1,7 +1,8 @@
 import type { DailyEventDefinition } from "./types";
 import { pick, chance, type Rng } from "./rng";
+import { localizeRecord, t } from "../i18n";
 
-export const EVENTS: DailyEventDefinition[] = [
+const EVENT_DATA: DailyEventDefinition[] = [
   {
     id: "opening_day",
     title: "Opening Day",
@@ -161,12 +162,16 @@ export const EVENTS: DailyEventDefinition[] = [
   },
 ];
 
+export const EVENTS: DailyEventDefinition[] = EVENT_DATA.map((event) =>
+  localizeRecord(event, ["title", "description", "hint"]),
+);
+
 export const EVENT_BY_ID: Record<string, DailyEventDefinition> = Object.fromEntries(
   EVENTS.map((event) => [event.id, event]),
 );
 
 function makeEvent(id: string): DailyEventDefinition {
-  const event = EVENT_BY_ID[id];
+  const event = EVENT_DATA.find((item) => item.id === id) ?? EVENT_DATA[0];
   // Return a plain clone so saved games do not share mutable references.
   return structuredClone(event);
 }
@@ -178,12 +183,12 @@ export function rollDailyEvent(
 ): DailyEventDefinition | null {
   if (day === 1) return makeEvent("opening_day");
   if (day === 7) return makeEvent("food_festival");
-  if (day === 14) return makeEvent("anniversary");
+  if (day === 14) return makeEvent("neighborhood_anniversary");
   if (day === 5 && level >= 2) return makeEvent("critic_rumor");
 
   if (!chance(rng, 0.52)) return null;
 
-  const pool = EVENTS.filter((event) => {
+  const pool = EVENT_DATA.filter((event) => {
     if (event.id === "opening_day") return false;
     if (event.id === "critic_rumor") return level >= 2;
     return true;
@@ -205,27 +210,31 @@ export function pickSeasonalIngredients(
   return chosen;
 }
 
+export function createInitialEvent(): DailyEventDefinition {
+  return structuredClone(EVENT_DATA[0]);
+}
+
 export function eventIconLabel(icon: DailyEventDefinition["icon"]): string {
   switch (icon) {
     case "rain":
-      return "Rain";
+      return t("Rain");
     case "sun":
-      return "Sun";
+      return t("Sun");
     case "star":
-      return "Stars";
+      return t("Stars");
     case "leaf":
-      return "Harvest";
+      return t("Harvest");
     case "bell":
-      return "Opening";
+      return t("Opening");
     case "fire":
-      return "Fire";
+      return t("Fire");
     case "moon":
-      return "Night";
+      return t("Night");
     case "heart":
-      return "Celebration";
+      return t("Celebration");
     case "coin":
-      return "Market";
+      return t("Market");
     default:
-      return "Event";
+      return t("Event");
   }
 }

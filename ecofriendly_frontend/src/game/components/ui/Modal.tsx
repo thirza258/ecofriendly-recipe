@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PixelIcon, type IconName } from "../../sprites/icons";
 import { useGameStore } from "../../stores/gameStore";
+import { t } from "../../i18n";
 
 export type ModalSize = "sm" | "md" | "lg" | "xl";
 
@@ -106,7 +107,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 className="pixel-btn pixel-btn-ghost pixel-btn-sm"
-                aria-label="Close dialog"
+                aria-label={t("Close dialog")}
               >
                 <PixelIcon name="close" size={11} />
               </button>
@@ -131,8 +132,8 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel = t("Confirm"),
+  cancelLabel = t("Cancel"),
   tone = "primary",
   onConfirm,
   onCancel,

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { GameDifficulty, GameSpeed, SettingsState } from "../domain/types";
+import { DEFAULT_LANGUAGE, setLanguage, type Language } from "../i18n";
 
 interface SettingsStore extends SettingsState {
   setMasterVolume: (value: number) => void;
@@ -15,12 +16,13 @@ interface SettingsStore extends SettingsState {
   toggleCloudSync: () => void;
   setGameplayDifficulty: (value: GameDifficulty) => void;
   toggleShowFlavorNumbers: () => void;
+  setLanguage: (value: Language) => void;
   resetSettings: () => void;
 }
 
 export const DEFAULT_SETTINGS: SettingsState = {
   masterVolume: 0.6,
-  musicVolume: 0.35,
+  musicVolume: 0.5,
   sfxVolume: 0.75,
   gameSpeed: 1,
   reducedMotion: false,
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   cloudSync: true,
   gameplayDifficulty: "classic",
   showFlavorNumbers: true,
+  language: DEFAULT_LANGUAGE,
 };
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -55,7 +58,14 @@ export const useSettingsStore = create<SettingsStore>()(
       setGameplayDifficulty: (value) => set({ gameplayDifficulty: value }),
       toggleShowFlavorNumbers: () =>
         set((state) => ({ showFlavorNumbers: !state.showFlavorNumbers })),
-      resetSettings: () => set({ ...DEFAULT_SETTINGS }),
+      setLanguage: (value) => {
+        setLanguage(value);
+        set({ language: value });
+      },
+      resetSettings: () => {
+        setLanguage(DEFAULT_SETTINGS.language);
+        set({ ...DEFAULT_SETTINGS });
+      },
     }),
     {
       name: "dinnerbits.settings.v1",
@@ -72,7 +82,13 @@ export const useSettingsStore = create<SettingsStore>()(
         cloudSync: state.cloudSync,
         gameplayDifficulty: state.gameplayDifficulty,
         showFlavorNumbers: state.showFlavorNumbers,
+        language: state.language,
       }),
+      onRehydrateStorage: () => (state) => {
+        // Keep the translation helper in sync with the persisted preference,
+        // even when React has not mounted yet (and in offline restores).
+        setLanguage(state?.language ?? DEFAULT_LANGUAGE);
+      },
     },
   ),
 );

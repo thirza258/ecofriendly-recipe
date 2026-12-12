@@ -26,6 +26,7 @@ import { findSynergies } from "./synergies";
 import { pickReaction } from "./customers";
 import { makeSeed, mulberry32 } from "./rng";
 import { targetFocusFlavors, targetMidpoint } from "./orders";
+import { getLanguage, localizeRecord, t } from "../i18n";
 
 const QUANTITY_WEIGHTS: Record<number, number> = {
   1: 0.7,
@@ -307,7 +308,7 @@ export function gradeForScore(score: number): Grade {
   return "terrible";
 }
 
-export const GRADE_LABELS: Record<Grade, string> = {
+const RAW_GRADE_LABELS: Record<Grade, string> = {
   perfect: "Perfect",
   great: "Excellent",
   good: "Good",
@@ -315,6 +316,15 @@ export const GRADE_LABELS: Record<Grade, string> = {
   poor: "Poor",
   terrible: "Terrible",
 };
+
+export const GRADE_LABELS = localizeRecord(RAW_GRADE_LABELS, [
+  "perfect",
+  "great",
+  "good",
+  "meh",
+  "poor",
+  "terrible",
+]);
 
 export const GRADE_COLORS: Record<Grade, string> = {
   perfect: "#ffc857",
@@ -510,7 +520,18 @@ export function evaluateDish(
       String(calculation.quality),
     ),
   );
-  const feedback = feedbackFor(calculation, context.target, context.archetype, breakdown, feedbackRng);
+  const genericFeedback: Record<Grade, string> = {
+    perfect: "This plate has a clear, thoughtful balance. I would gladly come back for it.",
+    great: "A lovely dish. The flavors are close to what I was hoping for.",
+    good: "Good cooking. It is not quite my dream plate, but I enjoyed it.",
+    meh: "It is acceptable, though it does not quite answer my craving.",
+    poor: "The flavors miss the mark for me, I am afraid.",
+    terrible: "This one went too far for me. I cannot finish it.",
+  };
+  const feedback =
+    getLanguage() === "en"
+      ? feedbackFor(calculation, context.target, context.archetype, breakdown, feedbackRng)
+      : t(genericFeedback[grade]);
   const customerReaction = pickReaction(context.archetype, grade, feedbackRng);
 
   return {
@@ -541,21 +562,26 @@ export function flavorDeltaLabel(
     .sort((a, b) => b.delta - a.delta);
   const biggest = scored[0];
   if (biggest.delta < 0.5) {
-    return "Your profile is sitting right on the customer's target.";
+    return t("Your profile is sitting right on the customer's target.");
   }
   if (notebookLevel === 1) {
-    return `Notebook: the ${FLAVORS[biggest.flavor].label.toLowerCase()} is ${
-      biggest.actualDelta > 0 ? "running a little high" : "running a little low"
-    }.`;
+    return t("Notebook: {flavor} is {direction}.", {
+      flavor: FLAVORS[biggest.flavor].label.toLowerCase(),
+      direction: t(
+        biggest.actualDelta > 0 ? "running a little high" : "running a little low",
+      ),
+    });
   }
   const second = scored[1];
   const extra =
     second && second.delta >= 1
-      ? ` The ${FLAVORS[second.flavor].label.toLowerCase()} is ${
-          second.actualDelta > 0 ? "high" : "low"
-        } too.`
+      ? t(" The {flavor} is {direction} too.", {
+          flavor: FLAVORS[second.flavor].label.toLowerCase(),
+          direction: t(second.actualDelta > 0 ? "high" : "low"),
+        })
       : "";
-  return `Notebook: ${biggest.actualDelta > 0 ? "ease off" : "lean into"} the ${FLAVORS[
-    biggest.flavor
-  ].label.toLowerCase()}.${extra}`;
+  return `${t("Notebook: {action} the {flavor}.", {
+    action: t(biggest.actualDelta > 0 ? "ease off" : "lean into"),
+    flavor: FLAVORS[biggest.flavor].label.toLowerCase(),
+  })}${extra}`;
 }

@@ -1,5 +1,6 @@
 import { useGameStore, type Toast } from "../../stores/gameStore";
 import { PixelIcon } from "../../sprites/icons";
+import { t } from "../../i18n";
 
 const TONE_STYLES: Record<
   Toast["tone"],
@@ -70,7 +71,7 @@ export function ToastStack() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-arcade text-[0.47rem] leading-relaxed" style={{ color: tone.icon }}>
-                {tone.label}
+                {t(tone.label)}
               </div>
               <div className="mt-1 text-[0.82rem] font-bold leading-tight text-cream-100">
                 {toast.title}
@@ -85,7 +86,7 @@ export function ToastStack() {
               type="button"
               onClick={() => dismiss(toast.id)}
               className="flex-none p-0.5 text-cream-300/50 hover:text-cream-100"
-              aria-label="Dismiss notification"
+              aria-label={t("Dismiss notification")}
             >
               <PixelIcon name="close" size={9} />
             </button>

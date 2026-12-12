@@ -8,6 +8,7 @@ import type {
   RiddleHint,
 } from "./types";
 import { FLAVORS, FLAVOR_ORDER, clamp } from "./flavors";
+import { getLanguage, t, type Language } from "../i18n";
 import { pick, randInt, shuffle, type Rng } from "./rng";
 
 const BASE_RANGE: FlavorRange = { min: 0, max: 1, weight: 0.1 };
@@ -193,11 +194,208 @@ function joinPhrases(phrases: string[], rng: Rng): string {
   return `${phrases[0]}, ${connectorA} ${phrases[1]}, ${connectorB} ${phrases[2]}`;
 }
 
+type RiddleStrength = "light" | "medium" | "strong";
+type NonEnglishLanguage = Exclude<Language, "en">;
+
+function localizedLead(
+  language: NonEnglishLanguage,
+  difficulty: CustomerArchetype["difficulty"],
+  rng: Rng,
+): string {
+  const options: Record<NonEnglishLanguage, Record<string, string[]>> = {
+    es: {
+      beginner: ["Quiero algo", "Me apetece algo", "Busco algo"],
+      intermediate: ["Busco algo", "Me gustaría algo", "Tengo antojo de algo"],
+      advanced: ["Esta noche quiero algo", "Me encantaría algo", "Busco una experiencia"],
+    },
+    id: {
+      beginner: ["Saya ingin sesuatu", "Saya sedang ingin sesuatu", "Tolong buatkan saya sesuatu"],
+      intermediate: ["Saya mencari sesuatu", "Saya ingin mencoba sesuatu", "Saya sedang ngidam sesuatu"],
+      advanced: ["Malam ini saya ingin sesuatu", "Saya ingin pengalaman rasa", "Tolong buatkan sesuatu yang istimewa"],
+    },
+    ja: {
+      beginner: ["何か", "今日は何か", "少し何か"],
+      intermediate: ["今日は何か", "何か少し", "気になっているのは"],
+      advanced: ["今夜は何か", "特別に何か", "ぜひ何か"],
+    },
+    zh: {
+      beginner: ["我想要一道", "来一道", "想吃一道"],
+      intermediate: ["我想要一道", "今晚想吃一道", "请做一道"],
+      advanced: ["今晚我想要一道", "请为我做一道", "我想尝一道"],
+    },
+    hi: {
+      beginner: ["मुझे", "आज मुझे", "कुछ ऐसा चाहिए जो"],
+      intermediate: ["मुझे", "आज मुझे", "मैं ढूंढ रहा हूँ"],
+      advanced: ["आज शाम मुझे", "कुछ ख़ास चाहिए जो", "मैं चाहूँगा"],
+    },
+  };
+  return pick(rng, options[language][difficulty] ?? options[language].beginner);
+}
+
+function localizedDescriptor(
+  language: NonEnglishLanguage,
+  flavor: FlavorKey,
+  strength: RiddleStrength,
+): string {
+  const noun = FLAVORS[flavor].noun;
+  switch (language) {
+    case "es": {
+      const prefix = strength === "light" ? "con apenas" : strength === "medium" ? "con suficiente" : "con bastante";
+      return `${prefix} ${noun}`;
+    }
+    case "id": {
+      const prefix = strength === "light" ? "dengan sedikit" : strength === "medium" ? "dengan cukup" : "dengan banyak";
+      return `${prefix} ${noun}`;
+    }
+    case "ja": {
+      const suffix = strength === "light" ? "控えめな" : strength === "medium" ? "ほどよい" : "しっかりした";
+      return `${noun}が${suffix}`;
+    }
+    case "zh": {
+      const suffix = strength === "light" ? "偏淡" : strength === "medium" ? "适中" : "偏重";
+      return `${noun}${suffix}`;
+    }
+    case "hi": {
+      const suffix = strength === "light" ? "कम" : strength === "medium" ? "संतुलित" : "ज़्यादा";
+      return `${noun} ${suffix}`;
+    }
+  }
+}
+
+function localizedJoin(
+  language: NonEnglishLanguage,
+  parts: string[],
+): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  if (language === "ja" || language === "zh") return parts.join("、");
+  if (language === "hi") return parts.join(", ");
+  const conjunction = language === "id" ? "dan" : "y";
+  if (parts.length === 2) return `${parts[0]} ${conjunction} ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")} ${conjunction} ${parts[parts.length - 1]}`;
+}
+
+function localizedBody(
+  language: NonEnglishLanguage,
+  archetype: CustomerArchetype,
+  descriptors: string[],
+  rng: Rng,
+): string {
+  const lead = localizedLead(language, archetype.difficulty, rng);
+  const joined = localizedJoin(language, descriptors);
+  switch (language) {
+    case "es":
+      return `${lead} ${joined}.`;
+    case "id":
+      return `${lead} ${joined}.`;
+    case "ja":
+      return `${lead}${joined}料理が食べたいです。`;
+    case "zh":
+      return `${lead}${joined}的菜。`;
+    case "hi":
+      return `${lead} ${joined} वाली डिश चाहिए।`;
+  }
+}
+
+function localizedAvoid(language: NonEnglishLanguage, flavor: FlavorKey): string {
+  const noun = FLAVORS[flavor].noun;
+  switch (language) {
+    case "es":
+      return `Pero, por favor, sin exceso de ${noun}.`;
+    case "id":
+      return `Tapi tolong, jangan terlalu banyak ${noun}.`;
+    case "ja":
+      return `ただし、${noun}は控えめにしてください。`;
+    case "zh":
+      return `不过请避免${noun}过重。`;
+    case "hi":
+      return `लेकिन ${noun} ज़्यादा न रखें।`;
+  }
+}
+
+function localizedMysteryIntro(language: NonEnglishLanguage, rng: Rng): string {
+  const options: Record<NonEnglishLanguage, string[]> = {
+    es: ["Un acertijo, entonces.", "El antojo habla en acertijos:", "Escucha con atención:"],
+    id: ["Sebuah teka-teki, kalau begitu.", "Hasratnya berbicara dalam teka-teki:", "Dengarkan baik-baik:"],
+    ja: ["では、なぞなぞです。", "食欲がなぞなぞで語りかけています：", "よく聞いてください："],
+    zh: ["那就猜个谜吧。", "这份渴望在用谜语说话：", "仔细听："],
+    hi: ["तो एक पहेली सुनिए।", "यह चाहत पहेली में बोलती है:", "ध्यान से सुनिए:"],
+  };
+  return pick(rng, options[language]);
+}
+
+function generateLocalizedRiddle(
+  target: FlavorTarget,
+  archetype: CustomerArchetype,
+  rng: Rng,
+  language: NonEnglishLanguage,
+): Riddle {
+  const focus = targetFocusFlavors(target, 0.8);
+  const chosen = focus.slice(0, 3);
+  const hints: RiddleHint[] = [];
+
+  const flavored = chosen.map((flavor) => {
+    const strength = strengthForRange(target[flavor]);
+    return {
+      flavor,
+      strength,
+      text: localizedDescriptor(language, flavor, strength),
+    };
+  });
+
+  if (flavored.length < 2) {
+    const extra = FLAVOR_ORDER.find(
+      (flavor) =>
+        !chosen.includes(flavor) &&
+        target[flavor].weight > 0.05 &&
+        target[flavor].weight < 0.8,
+    );
+    if (extra) {
+      flavored.push({
+        flavor: extra,
+        strength: "light",
+        text: localizedDescriptor(language, extra, "light"),
+      });
+    }
+  }
+
+  for (const item of flavored) {
+    hints.push({ flavor: item.flavor, strength: item.strength, text: item.text });
+  }
+
+  const avoided = FLAVOR_ORDER.filter(
+    (flavor) => target[flavor].weight >= 0.3 && target[flavor].max <= 1,
+  );
+  const avoidFlavor = avoided.length > 0 ? pick(rng, avoided) : null;
+
+  let text = localizedBody(
+    language,
+    archetype,
+    flavored.map((item) => item.text),
+    rng,
+  );
+
+  if (avoidFlavor) {
+    const avoid = localizedAvoid(language, avoidFlavor);
+    text += ` ${avoid}`;
+    hints.push({ flavor: avoidFlavor, strength: "avoid", text: avoid });
+  }
+
+  if (archetype.id === "mystery_veil") {
+    text = `${localizedMysteryIntro(language, rng)} ${text}`;
+  }
+
+  return { text, hints };
+}
+
 export function generateRiddle(
   target: FlavorTarget,
   archetype: CustomerArchetype,
   rng: Rng,
 ): Riddle {
+  const language = getLanguage();
+  if (language !== "en") {
+    return generateLocalizedRiddle(target, archetype, rng, language);
+  }
   const focus = targetFocusFlavors(target, 0.8);
   const chosen = focus.slice(0, 3);
   const hints: RiddleHint[] = [];
@@ -320,9 +518,9 @@ export function relationshipGreeting(
 }
 
 export function generateDishNameFromIngredients(names: string[]): string {
-  if (names.length === 0) return "Mystery Plate";
+  if (names.length === 0) return t("Mystery Plate");
   if (names.length === 1) return names[0];
-  return `${names.slice(0, 2).join(" & ")}${names.length > 2 ? " Medley" : ""}`;
+  return `${names.slice(0, 2).join(" & ")}${names.length > 2 ? ` ${t("Medley")}` : ""}`;
 }
 
 export function riddleHintForFlavor(riddle: Riddle, flavor: FlavorKey): RiddleHint | null {

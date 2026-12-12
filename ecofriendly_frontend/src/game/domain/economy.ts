@@ -13,6 +13,7 @@ import { clamp } from "./flavors";
 import { INGREDIENTS_BY_ID } from "./ingredients";
 import { GAME_CONFIG, starsForReputation } from "./config";
 import { GRADE_LABELS } from "./flavorEngine";
+import { t } from "../i18n";
 
 export interface RewardResult {
   coins: number;
@@ -222,39 +223,43 @@ export function buildDailyReport(input: DailyReportInput): DailyReport {
   const notes: string[] = [];
 
   if (daily.served === 0) {
-    notes.push("A quiet day. Not a single dish left the kitchen.");
+    notes.push(t("A quiet day. Not a single dish left the kitchen."));
   } else {
     if (daily.perfect > 0) {
       notes.push(
-        `${daily.perfect} perfect ${daily.perfect === 1 ? "dish" : "dishes"} — the kind guests talk about.`,
+        t("{count} perfect dishes — the kind guests talk about.", {
+          count: daily.perfect,
+        }),
       );
     }
     if (daily.failed > 0) {
       notes.push(
-        `${daily.failed} ${daily.failed === 1 ? "guest" : "guests"} left unserved. Patience is part of the recipe.`,
+        t("{count} guests left unserved. Patience is part of the recipe.", {
+          count: daily.failed,
+        }),
       );
     }
     if (avgSatisfaction >= 85) {
-      notes.push("The dining room had a happy, humming energy all day.");
+      notes.push(t("The dining room had a happy, humming energy all day."));
     } else if (avgSatisfaction < 55 && daily.served > 0) {
-      notes.push("A few plates missed the mark. Tomorrow is another chance to read the cravings.");
+      notes.push(t("A few plates missed the mark. Tomorrow is another chance to read the cravings."));
     }
     if (daily.waste === 0) {
-      notes.push("Zero food waste. The compost bin is proud of you.");
+      notes.push(t("Zero food waste. The compost bin is proud of you."));
     } else if (daily.waste > 4) {
-      notes.push(`${daily.waste} ingredients were wasted. Use smaller quantities when experimenting.`);
+      notes.push(t("{count} ingredients were wasted. Use smaller quantities when experimenting.", { count: daily.waste }));
     }
     if (daily.returningServed > 0) {
-      notes.push(`${daily.returningServed} familiar faces came back for another meal.`);
+      notes.push(t("{count} familiar faces came back for another meal.", { count: daily.returningServed }));
     }
   }
 
-  if (ecoScore >= 85) notes.push("The kitchen ran clean and green today.");
-  if (profit < 0) notes.push("The day ended in the red. Ingredient costs ate into the till.");
+  if (ecoScore >= 85) notes.push(t("The kitchen ran clean and green today."));
+  if (profit < 0) notes.push(t("The day ended in the red. Ingredient costs ate into the till."));
   if (input.reputationAfter > input.reputationBefore) {
-    notes.push("Word is spreading. The neighborhood likes what you are cooking.");
+    notes.push(t("Word is spreading. The neighborhood likes what you are cooking."));
   } else if (input.reputationAfter < input.reputationBefore) {
-    notes.push("A rough day for the restaurant's reputation. Service can turn that around.");
+    notes.push(t("A rough day for the restaurant's reputation. Service can turn that around."));
   }
 
   return {

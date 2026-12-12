@@ -13,6 +13,7 @@ import type { IngredientCategory } from "../../domain/types";
 import { IngredientIcon, FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { IngredientDetailModal } from "../pantry/IngredientDetailModal";
+import { t } from "../../i18n";
 
 const TIPS = [
   {
@@ -74,7 +75,7 @@ export function FlavorGuide() {
         <div className="flex items-center gap-1.5 text-[0.58rem] text-cream-300/50">
           <PixelIcon name="sparkle" size={9} className="text-ember-400" />
           <span>
-            Used in your kitchen{" "}
+            {t("Used in your kitchen")}{" "}
             <span className="font-bold text-cream-100">{progress.discovered.length}</span>
             /{totalUnlocked}
           </span>
@@ -83,10 +84,10 @@ export function FlavorGuide() {
           <div className="relative">
             <input
               className="pixel-input h-6 min-h-0 w-28 pl-5 text-[0.62rem] sm:w-36"
-              placeholder="Find a flavor…"
+              placeholder={t("Find a flavor…")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              aria-label="Search flavor guide"
+              aria-label={t("Search flavor guide")}
             />
             <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-cream-300/30">
               <PixelIcon name="eye" size={8} />
@@ -98,9 +99,9 @@ export function FlavorGuide() {
             onChange={(event) =>
               setCategory(event.target.value as IngredientCategory | "all")
             }
-            aria-label="Filter guide by category"
+            aria-label={t("Filter guide by category")}
           >
-            <option value="all">All</option>
+            <option value="all">{t("All")}</option>
             {CATEGORIES.map((entry) => (
               <option key={entry.key} value={entry.key}>
                 {entry.label}
@@ -116,7 +117,7 @@ export function FlavorGuide() {
             className="grid items-center gap-1"
             style={{ gridTemplateColumns: "minmax(0,1fr) repeat(6, 1.15rem)" }}
           >
-            <span className="micro-label text-cream-300/35">Ingredient</span>
+            <span className="micro-label text-cream-300/35">{t("Ingredient")}</span>
             {FLAVOR_ORDER.map((flavor) => (
               <span
                 key={flavor}
@@ -213,7 +214,7 @@ export function FlavorGuide() {
           <div className="mt-1 border-t border-white/5">
             <div className="flex items-center gap-1 px-2 py-1 text-[0.55rem] uppercase tracking-wide text-cream-300/30">
               <PixelIcon name="eye" size={7} />
-              Undiscovered ingredients
+              {t("Undiscovered ingredients")}
             </div>
             <div className="divide-y divide-white/5">
               {locked.map((ingredient) => {
@@ -222,7 +223,7 @@ export function FlavorGuide() {
                   <div
                     key={ingredient.id}
                     className="flex items-center gap-2 px-2 py-1 opacity-55"
-                    title={`Unlocks at restaurant level ${ingredient.unlockLevel}`}
+                    title={t("Unlocks at restaurant level {level}", { level: ingredient.unlockLevel })}
                   >
                     <span
                       className="h-4 w-0.5 flex-none"
@@ -236,7 +237,10 @@ export function FlavorGuide() {
                         {ingredient.name}
                       </span>
                       <span className="block text-[0.46rem] uppercase tracking-wide text-cream-300/25">
-                        {categoryMeta.label} · level {ingredient.unlockLevel}
+                        {t("{category} · level {level}", {
+                          category: categoryMeta.label,
+                          level: ingredient.unlockLevel,
+                        })}
                       </span>
                     </span>
                     <span className="text-[0.52rem] text-cream-300/25">???</span>
@@ -251,14 +255,16 @@ export function FlavorGuide() {
           <div className="mb-1.5 flex items-center justify-between">
             <h3 className="micro-label flex items-center gap-1 text-cream-300/50">
               <PixelIcon name="sparkle" size={8} className="text-plum-300" />
-              Pairing notes
+              {t("Pairing notes")}
             </h3>
             <button
               type="button"
               onClick={() => setShowAllPairs((value) => !value)}
               className="text-[0.52rem] text-ember-300/70 hover:text-ember-300"
             >
-              {showAllPairs ? "Show less" : `All ${SYNERGIES.length}`}
+              {showAllPairs
+                ? t("Show less")
+                : t("All {count}", { count: SYNERGIES.length })}
             </button>
           </div>
           <div className="space-y-1">
@@ -292,7 +298,7 @@ export function FlavorGuide() {
         <div className="border-t border-white/5 p-2 pb-4">
           <h3 className="micro-label mb-1.5 flex items-center gap-1 text-cream-300/50">
             <PixelIcon name="book" size={8} className="text-tide-300" />
-            Kitchen wisdom
+            {t("Kitchen wisdom")}
           </h3>
           <div className="space-y-1.5">
             {TIPS.map((tip) => (
@@ -306,10 +312,10 @@ export function FlavorGuide() {
                   style={{ color: FLAVORS[tip.flavor].color }}
                 >
                   <FlavorIcon flavor={tip.flavor} size={9} />
-                  {tip.title}
+                  {t(tip.title)}
                 </div>
                 <p className="mt-0.5 text-[0.52rem] leading-relaxed text-cream-300/45">
-                  {tip.body}
+                  {t(tip.body)}
                 </p>
               </div>
             ))}

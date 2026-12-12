@@ -52,6 +52,8 @@ services:
   web:
     build:
       context: ./ecofriendly_frontend
+      args:
+        SITE_URL: ${SITE_URL:-https://dinnerbits.nevatal.id}
     restart: unless-stopped
     depends_on:
       backend:

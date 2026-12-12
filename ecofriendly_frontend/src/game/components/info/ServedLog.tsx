@@ -13,6 +13,7 @@ import {
   GradeStamp,
   TargetFlavorChips,
 } from "../ui/FlavorUI";
+import { t } from "../../i18n";
 
 type LogFilter = "all" | "perfect" | "learning";
 
@@ -37,7 +38,11 @@ function LogEntry({ record }: { record: ServedRecord }) {
             )}
           </div>
           <div className="truncate text-[0.5rem] text-cream-300/35">
-            Day {record.day} · {formatGameClock(record.servedAtMinute)} · {record.timeTakenMinutes}m
+            {t("Day {day} · {time} · {minutes}m", {
+              day: record.day,
+              time: formatGameClock(record.servedAtMinute),
+              minutes: record.timeTakenMinutes,
+            })}
           </div>
         </div>
         <GradeStamp grade={record.grade} score={record.score} size="sm" />
@@ -65,9 +70,11 @@ function LogEntry({ record }: { record: ServedRecord }) {
               <span
                 key={`${record.id}-${ingredient.ingredientId}`}
                 className="inline-flex items-center gap-1 border border-white/10 bg-black/15 px-1 py-0.5"
-                title={`${ingredient.name} ×${ingredient.quantity} · freshness ${Math.round(
-                  ingredient.freshness,
-                )}%`}
+                title={t("{ingredient} ×{quantity} · freshness {freshness}%", {
+                  ingredient: ingredient.name,
+                  quantity: ingredient.quantity,
+                  freshness: Math.round(ingredient.freshness),
+                })}
               >
                 {definition && <IngredientIcon ingredient={definition} size={13} />}
                 <span className="text-[0.53rem] text-cream-200/65">
@@ -96,14 +103,19 @@ function LogEntry({ record }: { record: ServedRecord }) {
         </p>
 
         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.5rem] text-cream-300/30">
-          <span>patience {record.patienceRemaining}/{record.patienceMax}s</span>
-          <span>quality {Math.round(record.quality * 100)}%</span>
-          {record.sustainable && <span className="text-sage-300/70">eco-conscious plate</span>}
+          <span>
+            {t("patience {remaining}/{max}s", {
+              remaining: record.patienceRemaining,
+              max: record.patienceMax,
+            })}
+          </span>
+          <span>{t("quality")} {Math.round(record.quality * 100)}%</span>
+          {record.sustainable && <span className="text-sage-300/70">{t("eco-conscious plate")}</span>}
           {record.synergies.length > 0 && (
-            <span className="text-sage-300/70">synergy: {record.synergies.join(", ")}</span>
+            <span className="text-sage-300/70">{t("synergy:")} {record.synergies.join(", ")}</span>
           )}
           {record.conflicts.length > 0 && (
-            <span className="text-tomato-400/70">conflict: {record.conflicts.join(", ")}</span>
+            <span className="text-tomato-400/70">{t("conflict:")} {record.conflicts.join(", ")}</span>
           )}
         </div>
       </div>
@@ -133,7 +145,7 @@ export function ServedLog() {
       <div className="flex flex-none items-center gap-1 border-b border-black/30 bg-black/10 px-2 py-1.5">
         <PixelIcon name="list" size={9} className="text-tide-300" />
         <span className="text-[0.56rem] text-cream-300/45">
-          {progress.servedLog.length} dishes recorded
+          {t("{count} dishes recorded", { count: progress.servedLog.length })}
         </span>
         <div className="ml-auto flex gap-1">
           <button
@@ -141,21 +153,21 @@ export function ServedLog() {
             onClick={() => setFilter("all")}
             className={`pixel-chip py-0.5 ${filter === "all" ? "pixel-chip-active" : ""}`}
           >
-            All
+            {t("All")}
           </button>
           <button
             type="button"
             onClick={() => setFilter("perfect")}
             className={`pixel-chip py-0.5 ${filter === "perfect" ? "pixel-chip-active" : ""}`}
           >
-            Perfect {perfectCount}
+            {t("Perfect")} {perfectCount}
           </button>
           <button
             type="button"
             onClick={() => setFilter("learning")}
             className={`pixel-chip py-0.5 ${filter === "learning" ? "pixel-chip-active" : ""}`}
           >
-            Learning {learningCount}
+            {t("Learning")} {learningCount}
           </button>
         </div>
       </div>
@@ -168,11 +180,11 @@ export function ServedLog() {
             </div>
             <div className="mt-2 text-[0.8rem] font-bold text-cream-300/45">
               {progress.servedLog.length === 0
-                ? "No plates in the log yet."
-                : "No entries match this filter."}
+                ? t("No plates in the log yet.")
+                : t("No entries match this filter.")}
             </div>
             <p className="mt-1 max-w-[14rem] text-[0.6rem] leading-relaxed text-cream-300/30">
-              Every served dish is recorded here with its ingredients, flavors, score, payment, and the guest's own words.
+              {t("Every served dish is recorded here with its ingredients, flavors, score, payment, and the guest's own words.")}
             </p>
           </div>
         ) : (
@@ -185,7 +197,7 @@ export function ServedLog() {
                   {showDay && (
                     <div className="mb-1 mt-1.5 flex items-center gap-1.5 first:mt-0">
                       <span className="micro-label text-cream-300/30">
-                        Day {record.day}
+                        {t("Day {day}", { day: record.day })}
                       </span>
                       <div className="h-px flex-1 bg-white/5" />
                     </div>
@@ -196,7 +208,7 @@ export function ServedLog() {
             })}
             {records.length > 40 && (
               <div className="py-2 text-center text-[0.52rem] text-cream-300/30">
-                Showing the 40 most recent entries.
+                {t("Showing the 40 most recent entries.")}
               </div>
             )}
           </div>

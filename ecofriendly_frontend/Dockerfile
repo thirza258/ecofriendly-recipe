@@ -1,6 +1,9 @@
 # ---- build the DinnerBits frontend ----
 FROM node:20-alpine AS build
 
+ARG SITE_URL=https://dinnerbits.nevatal.id
+ENV SITE_URL=$SITE_URL
+
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

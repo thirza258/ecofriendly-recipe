@@ -3,6 +3,7 @@ import { useGameStore } from "../../stores/gameStore";
 import { formatCoins, formatDay, levelTitle } from "../../domain/config";
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { t } from "../../i18n";
 
 export function DailyReportModal() {
   const progress = useGameStore((state) => state.progress);
@@ -23,17 +24,32 @@ export function DailyReportModal() {
 
   const copySummary = async () => {
     const lines = [
-      `DinnerBits — Day ${report.day} at ${progress.restaurantName}`,
-      `${report.star}★ · ${report.served} served · ${report.perfect} perfect · ${report.failed} missed`,
-      `Revenue ${report.revenue}c · Expenses ${report.expenses}c · Profit ${report.profit}c`,
-      `Reputation ${report.reputationChange >= 0 ? "+" : ""}${report.reputationChange} · Eco score ${report.ecoScore}`,
+      t("DinnerBits — Day {day} at {restaurant}", {
+        day: report.day,
+        restaurant: progress.restaurantName,
+      }),
+      t("{star}★ · {served} served · {perfect} perfect · {failed} missed", {
+        star: report.star,
+        served: report.served,
+        perfect: report.perfect,
+        failed: report.failed,
+      }),
+      t("Revenue {revenue}c · Expenses {expenses}c · Profit {profit}c", {
+        revenue: report.revenue,
+        expenses: report.expenses,
+        profit: report.profit,
+      }),
+      t("Reputation {delta} · Eco score {eco}", {
+        delta: `${report.reputationChange >= 0 ? "+" : ""}${report.reputationChange}`,
+        eco: report.ecoScore,
+      }),
       ...report.notes,
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
-      notify("Day summary copied", "Paste it wherever you like.", "success", "list");
+      notify(t("Day summary copied"), t("Paste it wherever you like."), "success", "list");
     } catch {
-      notify("Could not copy", "Your browser blocked clipboard access.", "error");
+      notify(t("Could not copy"), t("Your browser blocked clipboard access."), "error");
     }
   };
 
@@ -42,8 +58,8 @@ export function DailyReportModal() {
       <Modal
         open
         dismissible={false}
-        title={`Day ${formatDay(report.day)} Complete`}
-        subtitle={`${report.eventTitle} · ${levelTitle(progress.level)}`}
+        title={t("Day {day} Complete", { day: formatDay(report.day) })}
+        subtitle={`${t(report.eventTitle)} · ${levelTitle(progress.level)}`}
         icon="moon"
         size="lg"
         accent="#ffc857"
@@ -54,7 +70,7 @@ export function DailyReportModal() {
               className="pixel-btn pixel-btn-ghost"
               onClick={() => setConfirmMenu(true)}
             >
-              Main Menu
+              {t("Main Menu")}
             </button>
             <button
               type="button"
@@ -62,10 +78,10 @@ export function DailyReportModal() {
               onClick={() => void copySummary()}
             >
               <PixelIcon name="list" size={9} />
-              Copy summary
+              {t("Copy summary")}
             </button>
             <button type="button" className="pixel-btn pixel-btn-primary" onClick={nextDay}>
-              Open Day {report.day + 1}
+              {t("Open Day {day}", { day: report.day + 1 })}
               <PixelIcon name="right" size={10} />
             </button>
           </>
@@ -76,7 +92,7 @@ export function DailyReportModal() {
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_0%,rgba(255,200,87,0.12),transparent_60%)]" />
             <div className="relative">
               <div className="text-[0.6rem] uppercase tracking-[0.18em] text-cream-300/45">
-                Tonight&apos;s rating
+                {t("Tonight's rating")}
               </div>
               <div className="mt-1 flex items-center gap-2">
                 <StarRating stars={report.star} size={20} />
@@ -85,12 +101,12 @@ export function DailyReportModal() {
                 </span>
               </div>
               <div className="mt-1 text-[0.62rem] text-cream-300/45">
-                average guest happiness
+                {t("average guest happiness")}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-1.5 text-[0.62rem]">
                 <div className="border border-white/10 bg-black/15 px-2 py-1.5">
                   <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">
-                    Served
+                    {t("Served")}
                   </div>
                   <div className="mt-0.5 text-[0.88rem] font-bold text-tide-300">
                     {report.served}
@@ -98,7 +114,7 @@ export function DailyReportModal() {
                 </div>
                 <div className="border border-white/10 bg-black/15 px-2 py-1.5">
                   <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">
-                    Perfect
+                    {t("Perfect")}
                   </div>
                   <div className="mt-0.5 text-[0.88rem] font-bold text-ember-300">
                     {report.perfect}
@@ -106,7 +122,7 @@ export function DailyReportModal() {
                 </div>
                 <div className="border border-white/10 bg-black/15 px-2 py-1.5">
                   <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">
-                    Missed
+                    {t("Missed")}
                   </div>
                   <div className="mt-0.5 text-[0.88rem] font-bold text-tomato-400">
                     {report.failed}
@@ -114,7 +130,7 @@ export function DailyReportModal() {
                 </div>
                 <div className="border border-white/10 bg-black/15 px-2 py-1.5">
                   <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">
-                    Waste
+                    {t("Waste")}
                   </div>
                   <div className="mt-0.5 text-[0.88rem] font-bold text-sage-300">
                     {report.waste}
@@ -126,23 +142,23 @@ export function DailyReportModal() {
 
           <div className="pixel-panel-soft p-3">
             <div className="text-[0.6rem] uppercase tracking-[0.18em] text-cream-300/45">
-              The till
+              {t("The till")}
             </div>
             <div className="mt-2 space-y-1 text-[0.68rem]">
               <div className="flex items-center justify-between">
-                <span className="text-cream-300/50">Revenue</span>
+                <span className="text-cream-300/50">{t("Revenue")}</span>
                 <span className="font-bold text-ember-300">+{formatCoins(report.revenue)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-cream-300/50">Ingredients</span>
+                <span className="text-cream-300/50">{t("Ingredients")}</span>
                 <span className="font-bold text-tomato-400">−{formatCoins(report.ingredientExpenses)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-cream-300/50">Staff salaries</span>
+                <span className="text-cream-300/50">{t("Staff salaries")}</span>
                 <span className="font-bold text-tomato-400">−{formatCoins(report.salaries)}</span>
               </div>
               <div className="mt-1 flex items-center justify-between border-t border-white/10 pt-1.5">
-                <span className="font-bold text-cream-200/75">Profit</span>
+                <span className="font-bold text-cream-200/75">{t("Profit")}</span>
                 <span className="font-arcade text-[0.65rem]" style={{ color: profitColor }}>
                   {report.profit >= 0 ? "+" : ""}
                   {formatCoins(report.profit)}
@@ -151,14 +167,14 @@ export function DailyReportModal() {
             </div>
             <div className="mt-2 border-t border-white/5 pt-1.5 text-[0.62rem]">
               <div className="flex items-center justify-between">
-                <span className="text-cream-300/45">Reputation</span>
+                <span className="text-cream-300/45">{t("Reputation")}</span>
                 <span className="font-bold" style={{ color: repColor }}>
                   {report.reputationChange >= 0 ? "+" : ""}
                   {report.reputationChange}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between">
-                <span className="text-cream-300/45">Coins now</span>
+                <span className="text-cream-300/45">{t("Coins now")}</span>
                 <span className="flex items-center gap-1 font-bold text-ember-300">
                   <PixelIcon name="coin" size={8} />
                   {formatCoins(progress.coins)}
@@ -171,7 +187,7 @@ export function DailyReportModal() {
         <div className="mt-2 flex items-center gap-2 border border-sage-400/15 bg-sage-400/[0.05] px-2 py-1.5">
           <PixelIcon name="leaf" size={11} className="text-sage-300" />
           <span className="text-[0.64rem] font-bold text-sage-300">
-            Eco score {report.ecoScore}/100
+            {t("Eco score")} {report.ecoScore}/100
           </span>
           <div className="h-1 flex-1 bg-black/30">
             <div
@@ -180,12 +196,16 @@ export function DailyReportModal() {
             />
           </div>
           <span className="text-[0.52rem] text-cream-300/35">
-            {report.ecoScore >= 85 ? "Clean kitchen" : report.ecoScore >= 60 ? "Room to improve" : "Watch the waste"}
+            {report.ecoScore >= 85
+              ? t("Clean kitchen")
+              : report.ecoScore >= 60
+                ? t("Room to improve")
+                : t("Watch the waste")}
           </span>
         </div>
 
         <div className="mt-2">
-          <div className="micro-label mb-1 text-cream-300/45">Chef&apos;s notes</div>
+          <div className="micro-label mb-1 text-cream-300/45">{t("Chef's notes")}</div>
           <div className="space-y-1">
             {report.notes.length > 0 ? (
               report.notes.map((note) => (
@@ -199,21 +219,20 @@ export function DailyReportModal() {
               ))
             ) : (
               <div className="border border-white/5 bg-white/[0.02] px-2 py-1 text-[0.62rem] text-cream-300/45">
-                A quiet, ordinary day. The kitchen is still standing.
+                {t("A quiet, ordinary day. The kitchen is still standing.")}
               </div>
             )}
           </div>
         </div>
 
         <p className="mt-2 text-center text-[0.55rem] text-cream-300/25">
-          Tomorrow begins at 08:00. Fresh ingredients will decay overnight unless your fridge
-          protects them.
+          {t("Tomorrow begins at 08:00. Fresh ingredients will decay overnight unless your fridge protects them.")}
         </p>
       </Modal>
 
       <Modal
         open={confirmMenu}
-        title="Return to the main menu?"
+        title={t("Return to the main menu?")}
         icon="moon"
         size="sm"
         onClose={() => setConfirmMenu(false)}
@@ -224,7 +243,7 @@ export function DailyReportModal() {
               className="pixel-btn pixel-btn-ghost"
               onClick={() => setConfirmMenu(false)}
             >
-              Stay here
+              {t("Stay here")}
             </button>
             <button
               type="button"
@@ -234,13 +253,13 @@ export function DailyReportModal() {
                 quitToMenu();
               }}
             >
-              Main Menu
+              {t("Main Menu")}
             </button>
           </>
         }
       >
         <p className="text-sm leading-relaxed text-cream-200/80">
-          Your day report is saved. You can continue this restaurant from the main menu.
+          {t("Your day report is saved. You can continue this restaurant from the main menu.")}
         </p>
       </Modal>
     </>

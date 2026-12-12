@@ -144,8 +144,10 @@ A seeded daily event system adds modifiers and flavor: Opening Day, rainy rush, 
 - Drag pantry cards into a station, or use the **+** button; ingredient quantities are button-controlled.
 - Tab/Shift+Tab through controls, Enter/Space to activate, Escape to close a dialog or pause.
 - Game speed 1×/1.5×/2×/3×, pause, reduced motion, UI scale, numeric flavor labels, always-on flavor names, master/music/SFX volumes.
+- Original looping score “Cozy Ember” (warm jazz waltz) plus synthesized interaction sounds; music begins after the first user gesture.
 - Mobile uses four bottom pane tabs and keeps every action touch-friendly; no screen requires drag-and-drop.
+- Language can be changed from Settings or the main-menu selector; the `html lang` attribute and appropriate CJK/Devanagari font fallbacks update with it.
 
 ## Deliberate boundaries
 
-Localization, multiplayer, restaurant decoration cosmetics, recipe collectibles, and a roster larger than ten named personas are future content. The core loop, progression, persistence, backend API, and all three modes are implemented.
+The core loop, progression, persistence, backend API, all three modes, and six interface languages (English, Spanish, Indonesian, Japanese, Simplified Chinese, and Hindi) are implemented. Some long-form lore and previously saved log/reaction text may remain in English until it is regenerated or retranslated. Multiplayer, restaurant decoration cosmetics, recipe collectibles, and a roster larger than ten named personas remain future content.

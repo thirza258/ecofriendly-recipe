@@ -1,5 +1,9 @@
 import { useSettingsStore } from "../stores/settingsStore";
 
+const MUSIC_URL = `${import.meta.env.BASE_URL}audio/cozy-ember.mp3`;
+export const MUSIC_TITLE = "Cozy Ember";
+export const MUSIC_CREDIT = "an original DinnerBits waltz";
+
 type SfxName =
   | "click"
   | "pop"
@@ -21,6 +25,9 @@ class AudioEngine {
   private sfxBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private musicTimer: number | null = null;
+  private musicSource: AudioBufferSourceNode | null = null;
+  private musicLoadPromise: Promise<AudioBuffer> | null = null;
+  private musicGeneration = 0;
   private started = false;
   private musicStep = 0;
   private unlocked = false;
@@ -55,7 +62,7 @@ class AudioEngine {
   applyVolumes() {
     const { masterVolume, musicVolume, sfxVolume } = useSettingsStore.getState();
     if (this.master) this.master.gain.value = masterVolume;
-    if (this.musicBus) this.musicBus.gain.value = musicVolume * 0.5;
+    if (this.musicBus) this.musicBus.gain.value = musicVolume * 0.62;
     if (this.sfxBus) this.sfxBus.gain.value = sfxVolume;
   }
 
@@ -207,6 +214,50 @@ class AudioEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
     this.started = true;
+    void this.playRecordedMusic(ctx);
+  }
+
+  /**
+   * Load and loop the original Cozy Ember waltz through the music bus. If the
+   * asset cannot load or decode, fall back to the generative ambient loop.
+   */
+  private async playRecordedMusic(ctx: AudioContext) {
+    const generation = ++this.musicGeneration;
+    try {
+      if (!this.musicLoadPromise) {
+        this.musicLoadPromise = fetch(MUSIC_URL, { cache: "force-cache" })
+          .then((response) => {
+            if (!response.ok) throw new Error(`Music asset returned ${response.status}`);
+            return response.arrayBuffer();
+          })
+          .then((data) => ctx.decodeAudioData(data));
+      }
+      const buffer = await this.musicLoadPromise;
+      if (
+        !this.started ||
+        generation !== this.musicGeneration ||
+        !this.musicBus
+      ) {
+        return;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = 0;
+      source.loopEnd = buffer.duration;
+      source.connect(this.musicBus);
+      source.start();
+      this.musicSource = source;
+    } catch {
+      this.musicLoadPromise = null;
+      if (this.started && generation === this.musicGeneration) {
+        this.startGenerativeMusic();
+      }
+    }
+  }
+
+  private startGenerativeMusic() {
+    if (this.musicTimer !== null || !this.musicBus) return;
     const playStep = () => {
       if (!this.musicBus) return;
       const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
@@ -254,11 +305,21 @@ class AudioEngine {
   }
 
   stopMusic() {
+    this.musicGeneration += 1;
+    this.started = false;
     if (this.musicTimer !== null) {
       window.clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
-    this.started = false;
+    if (this.musicSource) {
+      try {
+        this.musicSource.stop();
+      } catch {
+        // The source may already be stopped; nothing to do.
+      }
+      this.musicSource.disconnect();
+      this.musicSource = null;
+    }
   }
 
   setMuted(muted: boolean) {

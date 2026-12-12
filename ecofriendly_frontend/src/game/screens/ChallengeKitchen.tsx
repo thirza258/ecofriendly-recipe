@@ -34,6 +34,7 @@ import { FlavorIcon, IngredientIcon } from "../sprites/food";
 import { PixelIcon } from "../sprites/icons";
 import { FlavorRows, GradeStamp, MatchBadge } from "../components/ui/FlavorUI";
 import { playSfx } from "../services/audio";
+import { t } from "../i18n";
 
 interface ChallengeDef {
   id: string;
@@ -225,14 +226,15 @@ function saveBest(id: string, score: number) {
 }
 
 export function ChallengeKitchen() {
-  useDocumentTitle("Challenges — DinnerBits");
+  useDocumentTitle(t("Challenges — DinnerBits"));
   const goToScreen = useGameStore((state) => state.goToScreen);
   const setSettingsOpen = useGameStore((state) => state.setSettingsOpen);
   const notify = useGameStore((state) => state.notify);
   const showNumbers = useSettingsStore((state) => state.showFlavorNumbers);
+  const language = useSettingsStore((state) => state.language);
   const dateKey = useMemo(() => localDateKey(), []);
-  const curated = useMemo(() => curatedChallenges(), []);
-  const daily = useMemo(() => makeDailyChallenge(dateKey), [dateKey]);
+  const curated = useMemo(() => curatedChallenges(), [language]);
+  const daily = useMemo(() => makeDailyChallenge(dateKey), [dateKey, language]);
   const challenges = useMemo(() => [daily, ...curated], [daily, curated]);
   const [selectedId, setSelectedId] = useState(challenges[0].id);
   const selected = challenges.find((challenge) => challenge.id === selectedId) ?? challenges[0];
@@ -266,11 +268,11 @@ export function ChallengeKitchen() {
   const add = (id: string) => {
     const existing = pot.find((item) => item.ingredientId === id);
     if (existing && existing.quantity >= 3) {
-      notify("That is plenty", "Maximum quantity is 3.", "info");
+      notify(t("That is plenty"), t("Maximum quantity is 3."), "info");
       return;
     }
     if (!existing && pot.length >= 6) {
-      notify("Six is the limit", "Too many ingredients muddle the flavor.", "info", "flame");
+      notify(t("Six is the limit"), t("Too many ingredients muddle the flavor."), "info", "flame");
       return;
     }
     setPot((current) =>
@@ -304,7 +306,7 @@ export function ChallengeKitchen() {
 
   const judge = () => {
     if (pot.length === 0) {
-      notify("Empty plate", "Add ingredients before plating your answer.", "error");
+      notify(t("Empty plate"), t("Add ingredients before plating your answer."), "error");
       return;
     }
     const evaluation = evaluateDish(recipe, {
@@ -324,8 +326,11 @@ export function ChallengeKitchen() {
     playSfx(evaluation.grade === "perfect" ? "perfect" : "serve");
     if (evaluation.grade === "perfect") {
       notify(
-        "Perfect score in the challenge",
-        `${selected.name} · ${evaluation.score}/100`,
+        t("Perfect score in the challenge"),
+        t("{challenge} · {score}/100", {
+          challenge: t(selected.name),
+          score: evaluation.score,
+        }),
         "achievement",
         "trophy",
       );
@@ -346,24 +351,26 @@ export function ChallengeKitchen() {
           className="pixel-btn pixel-btn-ghost pixel-btn-sm"
         >
           <PixelIcon name="left" size={9} />
-          Main menu
+          {t("Main menu")}
         </button>
         <div className="ml-1 hidden sm:block">
-          <div className="font-arcade text-[0.55rem] text-cream-100">Challenges</div>
+          <div className="font-arcade text-[0.55rem] text-cream-100">{t("Challenges")}</div>
           <div className="text-[0.52rem] text-cream-300/35">
-            One riddle, one plate, your palate against the clock-free.
+            {t("One riddle, one plate, your palate against the clock-free.")}
           </div>
         </div>
         <div className="ml-auto flex items-center gap-1">
           <span className="hidden items-center gap-1 border border-ember-400/25 bg-ember-400/10 px-1.5 py-0.5 text-[0.52rem] text-ember-300 sm:flex">
             <PixelIcon name="star" size={7} />
-            {bests[selected.id] !== undefined ? `Best ${bests[selected.id]}` : "No record yet"}
+            {bests[selected.id] !== undefined
+              ? t("Best {score}", { score: bests[selected.id] })
+              : t("No record yet")}
           </span>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
             className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5"
-            title="Settings"
+            title={t("Settings")}
           >
             <PixelIcon name="gear" size={10} />
           </button>
@@ -399,20 +406,20 @@ export function ChallengeKitchen() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
                     <span className="truncate text-[0.68rem] font-bold text-cream-100/85">
-                      {challenge.name}
+                      {t(challenge.name)}
                     </span>
                     {challenge.isDaily && (
                       <span className="border border-ember-400/30 bg-ember-400/10 px-0.5 text-[0.42rem] text-ember-300">
-                        DAILY
+                        {t("DAILY")}
                       </span>
                     )}
                   </div>
                   <div className="truncate text-[0.5rem] text-cream-300/35">
-                    {challenge.tagline}
+                    {t(challenge.tagline)}
                   </div>
                   {bests[challenge.id] !== undefined && (
                     <div className="text-[0.45rem] text-ember-300/60">
-                      best {bests[challenge.id]}
+                      {t("best {score}", { score: bests[challenge.id] })}
                     </div>
                   )}
                 </div>
@@ -434,18 +441,18 @@ export function ChallengeKitchen() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1">
                     <h2 className="font-arcade text-[0.68rem] text-cream-100">
-                      {selected.name}
+                      {t(selected.name)}
                     </h2>
                     <span className="text-[0.5rem] uppercase tracking-wide text-cream-300/35">
                       {archetype.name} · {archetype.title}
                     </span>
                   </div>
                   <p className="mt-0.5 text-[0.58rem] leading-snug text-cream-300/40">
-                    {selected.description}
+                    {t(selected.description)}
                   </p>
                 </div>
                 <div className="flex flex-none flex-col items-end text-right">
-                  <span className="text-[0.5rem] text-cream-300/35">BEST</span>
+                  <span className="text-[0.5rem] text-cream-300/35">{t("BEST")}</span>
                   <span className="font-arcade text-[0.62rem] text-ember-300">
                     {best ?? "—"}
                   </span>
@@ -453,7 +460,7 @@ export function ChallengeKitchen() {
               </div>
               <div className="relative mt-2 border border-black/40 bg-[#f6e7c8] px-2.5 py-2 text-[#2a1a1d] shadow-[0_3px_0_rgba(0,0,0,0.3)]">
                 <div className="font-arcade text-[0.4rem] uppercase text-[#8f3a2c]">
-                  THE CRAVING
+                  {t("THE CRAVING")}
                 </div>
                 <p className="mt-1 text-[0.78rem] leading-snug">“{selected.riddle.text}”</p>
                 <div className="mt-1.5 flex flex-wrap gap-1">
@@ -470,7 +477,7 @@ export function ChallengeKitchen() {
                 </div>
               </div>
               <p className="mt-1.5 text-[0.5rem] text-cream-300/30">
-                Limited pantry · up to six ingredients · no timer. Judge when you are ready.
+                {t("Limited pantry · up to six ingredients · no timer. Judge when you are ready.")}
               </p>
             </section>
 
@@ -479,9 +486,9 @@ export function ChallengeKitchen() {
                 <span className="text-sage-400">
                   <PixelIcon name="pantry" size={11} />
                 </span>
-                <h3 className="pane-title">Challenge Pantry</h3>
+                <h3 className="pane-title">{t("Challenge Pantry")}</h3>
                 <span className="ml-auto text-[0.52rem] text-cream-300/35">
-                  {pantry.length} ingredients
+                  {t("{count} ingredients", { count: pantry.length })}
                 </span>
               </header>
               <div className="custom-scroll min-h-0 flex-1 overflow-y-auto p-2">
@@ -541,7 +548,7 @@ export function ChallengeKitchen() {
               <span className="text-ember-400">
                 <PixelIcon name="pot" size={11} />
               </span>
-              <h3 className="pane-title">Your Answer</h3>
+              <h3 className="pane-title">{t("Your Answer")}</h3>
               <span className="ml-auto text-[0.52rem] text-cream-300/35">
                 {selected.isDaily ? "resets at midnight" : "scenario"}
               </span>
@@ -552,7 +559,7 @@ export function ChallengeKitchen() {
                   <div className="text-center">
                     <PixelIcon name="pot" size={27} className="mx-auto text-cream-300/20" />
                     <div className="mt-1 text-[0.6rem] text-cream-300/35">
-                      Build a plate from the challenge pantry.
+                      {t("Build a plate from the challenge pantry.")}
                     </div>
                   </div>
                 ) : (
@@ -587,7 +594,7 @@ export function ChallengeKitchen() {
                             type="button"
                             onClick={() => decrease(item.ingredientId)}
                             className="flex h-4 w-4 items-center justify-center border border-white/10 bg-black/25 text-cream-200/70"
-                            aria-label={`Reduce ${ingredient.name}`}
+                            aria-label={t("Reduce {ingredient}", { ingredient: ingredient.name })}
                           >
                             <PixelIcon name="minus" size={6} />
                           </button>
@@ -596,7 +603,7 @@ export function ChallengeKitchen() {
                             type="button"
                             onClick={() => add(item.ingredientId)}
                             className="flex h-4 w-4 items-center justify-center border border-white/10 bg-black/25 text-cream-200/70"
-                            aria-label={`Add ${ingredient.name}`}
+                            aria-label={t("Add {ingredient}", { ingredient: ingredient.name })}
                           >
                             <PixelIcon name="plus" size={6} />
                           </button>
@@ -607,7 +614,7 @@ export function ChallengeKitchen() {
 
                   <div className="mt-2 border border-white/5 bg-black/10 p-2">
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="micro-label text-cream-300/45">Flavor profile</span>
+                      <span className="micro-label text-cream-300/45">{t("Flavor profile")}</span>
                       <MatchBadge score={match} />
                     </div>
                     <FlavorRows
@@ -629,10 +636,10 @@ export function ChallengeKitchen() {
                   className="pixel-btn pixel-btn-primary flex-1"
                 >
                   <PixelIcon name="bell" size={10} />
-                  Judge this plate
+                  {t("Judge this plate")}
                 </button>
                 <button type="button" onClick={clear} className="pixel-btn pixel-btn-ghost">
-                  Reset
+                  {t("Reset")}
                 </button>
               </div>
 
@@ -644,7 +651,7 @@ export function ChallengeKitchen() {
                   <div className="flex items-center gap-2">
                     <GradeStamp grade={judged.grade} score={judged.score} size="md" />
                     <div className="ml-auto text-right">
-                      <div className="text-[0.5rem] text-cream-300/35">personal best</div>
+                      <div className="text-[0.5rem] text-cream-300/35">{t("personal best")}</div>
                       <div className="font-arcade text-[0.6rem] text-ember-300">
                         {bests[selected.id] ?? judged.score}
                       </div>
@@ -660,9 +667,7 @@ export function ChallengeKitchen() {
               )}
 
               <div className="mt-2 border-t border-white/5 pt-1.5 text-[0.52rem] leading-relaxed text-cream-300/25">
-                Challenges do not affect your restaurant save. They are here to sharpen your
-                palate. The daily puzzle is seeded from today&apos;s date, so everyone gets the
-                same craving.
+                {t("Challenges do not affect your restaurant save. They are here to sharpen your palate. The daily puzzle is seeded from today's date, so everyone gets the same craving.")}
               </div>
             </div>
           </section>

@@ -13,6 +13,7 @@ import { IngredientIcon, FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
 import { TargetFlavorChips } from "../ui/FlavorUI";
+import { t } from "../../i18n";
 
 export function IngredientDetailModal({
   ingredientId,
@@ -61,7 +62,9 @@ export function IngredientDetailModal({
       open={Boolean(ingredientId)}
       title={ingredient.name}
       subtitle={`${category.label} · ${rarityLabel(ingredient.rarity)} · ${
-        locked ? `unlocks at level ${ingredient.unlockLevel}` : "in your pantry"
+        locked
+          ? t("unlocks at level {level}", { level: ingredient.unlockLevel })
+          : t("in your pantry")
       }`}
       icon="bag"
       onClose={onClose}
@@ -78,7 +81,7 @@ export function IngredientDetailModal({
             }}
           >
             <PixelIcon name="cart" size={10} />
-            Open market
+            {t("Open market")}
           </button>
           <button
             type="button"
@@ -91,8 +94,10 @@ export function IngredientDetailModal({
           >
             <PixelIcon name="plus" size={10} />
             {activeSlot
-              ? `Add to ${activeArchetype?.name ?? "active"}'s pot`
-              : "Select a pot first"}
+              ? t("Add to {name}'s pot", {
+                  name: activeArchetype?.name ?? t("active"),
+                })
+              : t("Select a pot first")}
           </button>
         </>
       }
@@ -109,13 +114,13 @@ export function IngredientDetailModal({
             {seasonal && (
               <span className="inline-flex items-center gap-0.5 border border-ember-400/30 bg-ember-400/10 px-1 py-0.5 text-[0.48rem] text-ember-300">
                 <PixelIcon name="leaf" size={6} />
-                In season
+                {t("In season")}
               </span>
             )}
             {ingredient.sustainable && (
               <span className="inline-flex items-center gap-0.5 border border-sage-400/25 bg-sage-400/10 px-1 py-0.5 text-[0.48rem] text-sage-300">
                 <PixelIcon name="leaf" size={6} />
-                Sustainable
+                {t("Sustainable")}
               </span>
             )}
           </div>
@@ -130,26 +135,26 @@ export function IngredientDetailModal({
           </p>
           <div className="mt-3 grid grid-cols-2 gap-1.5 text-[0.65rem] sm:grid-cols-4">
             <div className="border border-white/10 bg-black/15 px-2 py-1">
-              <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">Stock</div>
+              <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">{t("Stock")}</div>
               <div className={`mt-0.5 font-bold ${quantity === 0 ? "text-tomato-400" : "text-cream-100"}`}>
                 {quantity}/{cap}
               </div>
             </div>
             <div className="border border-white/10 bg-black/15 px-2 py-1">
-              <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">Freshness</div>
+              <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">{t("Freshness")}</div>
               <div className="mt-0.5 font-bold" style={{ color: fresh.color }}>
                 {fresh.label} {Math.round(freshness)}%
               </div>
             </div>
             <div className="border border-white/10 bg-black/15 px-2 py-1">
-              <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">Unit cost</div>
+              <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">{t("Unit cost")}</div>
               <div className="mt-0.5 flex items-center gap-0.5 font-bold text-ember-300">
                 <PixelIcon name="coin" size={7} />
                 {ingredient.cost}
               </div>
             </div>
             <div className="border border-white/10 bg-black/15 px-2 py-1">
-              <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">In this pot</div>
+              <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">{t("In this pot")}</div>
               <div className="mt-0.5 font-bold text-cream-100">
                 {inActivePot ? `×${inActivePot.quantity}` : "—"}
               </div>
@@ -160,8 +165,8 @@ export function IngredientDetailModal({
 
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between">
-          <h3 className="micro-label text-cream-300/60">Flavor profile</h3>
-          <span className="text-[0.55rem] text-cream-300/35">0–5 intensity</span>
+          <h3 className="micro-label text-cream-300/60">{t("Flavor profile")}</h3>
+          <span className="text-[0.55rem] text-cream-300/35">{t("0–5 intensity")}</span>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {FLAVOR_ORDER.map((flavor) => {
@@ -198,7 +203,9 @@ export function IngredientDetailModal({
         <div className="mt-3 border border-white/10 bg-black/15 p-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[0.6rem] text-cream-300/45">
-              {activeArchetype?.name ?? "Guest"} is craving:
+              {t("{name} is craving:", {
+                name: activeArchetype?.name ?? t("Guest"),
+              })}
             </span>
             <TargetFlavorChips target={activeCustomer.target} limit={3} size={8} />
           </div>

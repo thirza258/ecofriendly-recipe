@@ -1,4 +1,5 @@
 import type { GameDifficulty, GameSpeed } from "./types";
+import { getLanguage, localizeRecord, t, type Language } from "../i18n";
 
 export const GAME_CONFIG = {
   baseSeats: 8,
@@ -28,17 +29,28 @@ export const GAME_CONFIG = {
   defaultSeed: 1_947_531,
 } as const;
 
-export const DIFFICULTY_LABELS: Record<GameDifficulty, string> = {
+const RAW_DIFFICULTY_LABELS: Record<GameDifficulty, string> = {
   cozy: "Cozy",
   classic: "Classic",
   chaotic: "Chaotic",
 };
 
-export const DIFFICULTY_DESCRIPTIONS: Record<GameDifficulty, string> = {
+export const DIFFICULTY_LABELS = localizeRecord(RAW_DIFFICULTY_LABELS, [
+  "cozy",
+  "classic",
+  "chaotic",
+]);
+
+const RAW_DIFFICULTY_DESCRIPTIONS: Record<GameDifficulty, string> = {
   cozy: "Longer patience, forgiving guests, a gentle pace. Perfect for learning flavors.",
   classic: "The intended DinnerBits experience: warm, busy, and fair.",
   chaotic: "Shorter patience and a busier dining room. For confident chefs.",
 };
+
+export const DIFFICULTY_DESCRIPTIONS = localizeRecord(
+  RAW_DIFFICULTY_DESCRIPTIONS,
+  ["cozy", "classic", "chaotic"],
+);
 
 export function difficultyModifiers(difficulty: GameDifficulty) {
   switch (difficulty) {
@@ -75,7 +87,7 @@ export function levelForReputation(reputation: number): number {
 }
 
 export function levelTitle(level: number): string {
-  return LEVELS.find((entry) => entry.level === level)?.title ?? "Tiny Kitchen";
+  return t(LEVELS.find((entry) => entry.level === level)?.title ?? "Tiny Kitchen");
 }
 
 export function reputationForNextLevel(level: number): number | null {
@@ -91,20 +103,33 @@ export function starsForReputation(reputation: number): number {
   return Math.min(5, stars);
 }
 
+const NUMBER_LOCALES: Record<Language, string> = {
+  en: "en-US",
+  es: "es-ES",
+  id: "id-ID",
+  ja: "ja-JP",
+  zh: "zh-CN",
+  hi: "hi-IN",
+};
+
 export function formatCoins(value: number): string {
   if (value >= 100000) return `${(value / 1000).toFixed(1)}k`;
-  return Math.round(value).toLocaleString("en-US");
+  return new Intl.NumberFormat(NUMBER_LOCALES[getLanguage()]).format(Math.round(value));
 }
 
 export function formatGameClock(minutes: number): string {
   const wrapped = ((Math.floor(minutes) % 1440) + 1440) % 1440;
   const hour24 = Math.floor(wrapped / 60);
   const minute = wrapped % 60;
+  const paddedMinute = minute.toString().padStart(2, "0");
+  // The added languages commonly use a 24-hour clock; English keeps the
+  // familiar restaurant-style 12-hour clock.
+  if (getLanguage() !== "en") {
+    return `${hour24.toString().padStart(2, "0")}:${paddedMinute}`;
+  }
   const suffix = hour24 >= 12 ? "PM" : "AM";
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-  return `${hour12.toString().padStart(2, "0")}:${minute
-    .toString()
-    .padStart(2, "0")} ${suffix}`;
+  return `${hour12.toString().padStart(2, "0")}:${paddedMinute} ${suffix}`;
 }
 
 export function formatDay(day: number): string {
@@ -116,10 +141,10 @@ export function timeOfDayLabel(minutes: number): {
   phase: "morning" | "afternoon" | "evening" | "night";
 } {
   const hour = Math.floor(minutes / 60) % 24;
-  if (hour < 12) return { label: "Morning", phase: "morning" };
-  if (hour < 17) return { label: "Afternoon", phase: "afternoon" };
-  if (hour < 21) return { label: "Evening", phase: "evening" };
-  return { label: "Night", phase: "night" };
+  if (hour < 12) return { label: t("Morning"), phase: "morning" };
+  if (hour < 17) return { label: t("Afternoon"), phase: "afternoon" };
+  if (hour < 21) return { label: t("Evening"), phase: "evening" };
+  return { label: t("Night"), phase: "night" };
 }
 
 export function xpProgress(

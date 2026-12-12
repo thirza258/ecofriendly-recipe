@@ -1,3 +1,4 @@
+import type { Language } from "../i18n";
 /**
  * Shared domain types for DinnerBits.
  *
@@ -482,6 +483,7 @@ export interface SettingsState {
   cloudSync: boolean;
   gameplayDifficulty: GameDifficulty;
   showFlavorNumbers: boolean;
+  language: Language;
 }
 
 export interface CustomerSpawnContext {

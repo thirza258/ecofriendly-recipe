@@ -4,8 +4,9 @@ import type {
   CustomerSpawnContext,
 } from "./types";
 import { chance, pick, weightedPick, type Rng } from "./rng";
+import { getLanguage, localizeReactionPool, t } from "../i18n";
 
-export const CUSTOMERS: CustomerArchetype[] = [
+const CUSTOMER_DATA: CustomerArchetype[] = [
   {
     id: "grandma_mabel",
     name: "Mabel",
@@ -508,6 +509,22 @@ export const CUSTOMERS: CustomerArchetype[] = [
   },
 ];
 
+function localizeCustomer(customer: CustomerArchetype): CustomerArchetype {
+  const fields = new Set(["name", "title", "description", "quote"]);
+  return new Proxy(customer, {
+    get(target, property, receiver) {
+      const value = Reflect.get(target, property, receiver);
+      if (property === "reactions") return localizeReactionPool(target.reactions);
+      if (typeof value === "string" && typeof property === "string" && fields.has(property)) {
+        return t(value);
+      }
+      return value;
+    },
+  });
+}
+
+export const CUSTOMERS: CustomerArchetype[] = CUSTOMER_DATA.map(localizeCustomer);
+
 export const CUSTOMER_BY_ID: Record<string, CustomerArchetype> = Object.fromEntries(
   CUSTOMERS.map((customer) => [customer.id, customer]),
 );
@@ -583,11 +600,48 @@ export function chooseCustomerArchetype(
   return weightedPick(rng, entries);
 }
 
+const GENERIC_REACTIONS: Record<
+  "perfect" | "great" | "good" | "meh" | "poor" | "terrible",
+  string[]
+> = {
+  perfect: [
+    "This is exactly what I was craving. Beautiful work.",
+    "Perfect. I would come back for this dish alone.",
+    "That is the plate I was dreaming about!",
+  ],
+  great: [
+    "Wonderful. The flavors are almost exactly right.",
+    "A very good dish. I am impressed.",
+    "Lovely balance. Just a little more and it would be perfect.",
+  ],
+  good: [
+    "A good, honest plate. I would happily order it again.",
+    "Nice work. The idea comes through clearly.",
+    "I enjoyed this. It just needs a little fine-tuning.",
+  ],
+  meh: [
+    "It is fine, but it does not quite hit the craving.",
+    "Not bad, though I was hoping for something a little more balanced.",
+    "I can eat this, but it is not quite what I asked for.",
+  ],
+  poor: [
+    "This is not really what I was craving, I am afraid.",
+    "The flavors are off for me.",
+    "I wanted to like it, but the balance is not there.",
+  ],
+  terrible: [
+    "I am sorry, I cannot eat this.",
+    "This one went very wrong for me.",
+    "That was not the dish I was hoping for at all.",
+  ],
+};
+
 export function pickReaction(
   archetype: CustomerArchetype,
   grade: "perfect" | "great" | "good" | "meh" | "poor" | "terrible",
   rng: Rng,
 ): string {
+  if (getLanguage() !== "en") return t(pick(rng, GENERIC_REACTIONS[grade]));
   const pool = archetype.reactions[grade];
   return pick(rng, pool);
 }
@@ -598,12 +652,12 @@ export function pickCustomerQuote(
   rng: Rng,
 ): string {
   if (returning) {
-    return pick(rng, [
+    return t(pick(rng, [
       "Back again! I could not stay away.",
       "Your kitchen has been on my mind all week.",
       "I saved room for something special today.",
       "Same table, new craving. Surprise me.",
-    ]);
+    ]));
   }
   return archetype.quote;
 }

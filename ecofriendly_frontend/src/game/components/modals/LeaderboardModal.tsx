@@ -5,6 +5,7 @@ import {
 } from "../../services/cloud";
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { t } from "../../i18n";
 
 export function LeaderboardModal({
   open,
@@ -50,8 +51,8 @@ export function LeaderboardModal({
   return (
     <Modal
       open={open}
-      title="Community Board"
-      subtitle="Server-verified scores from chefs around the DinnerBits kitchen."
+      title={t("Community Board")}
+      subtitle={t("Server-verified scores from chefs around the DinnerBits kitchen.")}
       icon="trophy"
       onClose={onClose}
       size="lg"
@@ -59,14 +60,16 @@ export function LeaderboardModal({
       footer={
         <>
           <span className="mr-auto text-[0.55rem] text-cream-300/30">
-            {updatedAt ? `Updated ${updatedAt}` : "Scores are recalculated by the API from synced orders."}
+            {updatedAt
+              ? t("Updated {time}", { time: updatedAt })
+              : t("Scores are recalculated by the API from synced orders.")}
           </span>
           <button type="button" className="pixel-btn pixel-btn-sm" onClick={() => void load()}>
             <PixelIcon name="speed" size={9} />
-            Refresh
+            {t("Refresh")}
           </button>
           <button type="button" className="pixel-btn pixel-btn-primary" onClick={onClose}>
-            Back to the kitchen
+            {t("Back to the kitchen")}
           </button>
         </>
       }
@@ -75,7 +78,7 @@ export function LeaderboardModal({
         <div className="flex min-h-[12rem] flex-col items-center justify-center text-center">
           <span className="anim-spin-slow h-6 w-6 border-2 border-ember-400 border-t-transparent" />
           <p className="mt-2 text-[0.68rem] text-cream-300/45">
-            Contacting the DinnerBits kitchen…
+            {t("Contacting the DinnerBits kitchen…")}
           </p>
         </div>
       )}
@@ -85,10 +88,9 @@ export function LeaderboardModal({
           <div className="flex h-12 w-12 items-center justify-center border-2 border-dashed border-white/10 text-cream-300/25">
             <PixelIcon name="chart" size={24} />
           </div>
-          <div className="mt-2 font-bold text-cream-200/70">The board is offline.</div>
+          <div className="mt-2 font-bold text-cream-200/70">{t("The board is offline.")}</div>
           <p className="mt-1 max-w-[20rem] text-[0.64rem] leading-relaxed text-cream-300/40">
-            The DinnerBits API is not reachable from this browser. The entire game still works
-            offline; start the Docker stack or Django API to see server-verified standings.
+            {t("The DinnerBits API is not reachable from this browser. The entire game still works offline; start the Docker stack or Django API to see server-verified standings.")}
           </p>
         </div>
       )}
@@ -101,21 +103,21 @@ export function LeaderboardModal({
                 <PixelIcon name="trophy" size={24} />
               </div>
               <div className="mt-2 font-bold text-cream-200/70">
-                No one has synced a dish yet.
+                {t("No one has synced a dish yet.")}
               </div>
               <p className="mt-1 max-w-[19rem] text-[0.64rem] leading-relaxed text-cream-300/40">
-                Serve a dish with cloud sync enabled and be the first name on the board.
+                {t("Serve a dish with cloud sync enabled and be the first name on the board.")}
               </p>
             </div>
           ) : (
             <div className="border border-white/10">
               <div className="grid grid-cols-[2.2rem_minmax(0,1fr)_4.2rem_3.2rem] items-center gap-1 bg-black/25 px-2 py-1 text-[0.48rem] uppercase tracking-wide text-cream-300/35 sm:grid-cols-[2.2rem_minmax(0,1fr)_4.5rem_4rem_4rem_4.5rem]">
-                <span>Rank</span>
-                <span>Chef</span>
-                <span className="text-right">Avg score</span>
-                <span className="text-right">Orders</span>
-                <span className="hidden text-right sm:block">Perfect</span>
-                <span className="hidden text-right sm:block">Coins</span>
+                <span>{t("Rank")}</span>
+                <span>{t("Chef")}</span>
+                <span className="text-right">{t("Avg score")}</span>
+                <span className="text-right">{t("Orders")}</span>
+                <span className="hidden text-right sm:block">{t("Perfect")}</span>
+                <span className="hidden text-right sm:block">{t("Coins")}</span>
               </div>
               {entries.map((entry) => (
                 <div
@@ -140,7 +142,7 @@ export function LeaderboardModal({
                       {entry.display_name}
                     </span>
                     <span className="flex items-center gap-1 text-[0.5rem] text-cream-300/35">
-                      Lv {entry.level}
+                      {t("Lv")} {entry.level}
                       <StarRating stars={entry.stars} size={6} />
                     </span>
                   </span>
@@ -162,9 +164,7 @@ export function LeaderboardModal({
             </div>
           )}
           <p className="mt-2 text-[0.55rem] leading-relaxed text-cream-300/25">
-            Leaderboard scores are computed by the server from the ingredients in each synced
-            order; client-submitted scores are ignored. Display names come from saved chef
-            names. No account data, emails, or personal details are collected.
+            {t("Leaderboard scores are computed by the server from the ingredients in each synced order; client-submitted scores are ignored. Display names come from saved chef names. No account data, emails, or personal details are collected.")}
           </p>
         </>
       )}

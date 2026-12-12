@@ -14,6 +14,7 @@ import { IngredientIcon } from "../sprites/food";
 import { PixelIcon } from "../sprites/icons";
 import { playSfx } from "../services/audio";
 import { useDocumentTitle } from "../hooks/useEnvironment";
+import { t } from "../i18n";
 
 const CHEF_NAMES = ["Chef Rowan", "Chef Mira", "Chef Juniper", "Chef Basil", "Chef Nico"];
 const RESTAURANT_NAMES = [
@@ -31,7 +32,7 @@ const DIFFICULTY_ICONS: Record<GameDifficulty, "heart" | "star" | "flame"> = {
 };
 
 export function NewGameScreen() {
-  useDocumentTitle("New Restaurant — DinnerBits");
+  useDocumentTitle(t("New Restaurant — DinnerBits"));
   const startNewGame = useGameStore((state) => state.startNewGame);
   const goToScreen = useGameStore((state) => state.goToScreen);
   const defaultDifficulty = useSettingsStore((state) => state.gameplayDifficulty);
@@ -75,11 +76,11 @@ export function NewGameScreen() {
             className="pixel-btn pixel-btn-ghost pixel-btn-sm"
           >
             <PixelIcon name="left" size={9} />
-            Main menu
+            {t("Main menu")}
           </button>
           <div className="ml-auto flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 bg-sage-400" />
-            <span className="text-[0.55rem] text-cream-300/35">New restaurant</span>
+            <span className="text-[0.55rem] text-cream-300/35">{t("New restaurant")}</span>
           </div>
         </header>
 
@@ -88,14 +89,13 @@ export function NewGameScreen() {
             <div className="mb-3">
               <div className="flex items-center gap-2 text-[0.55rem] uppercase tracking-[0.2em] text-ember-300/70">
                 <span className="h-1 w-1 bg-ember-400" />
-                Day one begins with a small kitchen and a big appetite
+                {t("Day one begins with a small kitchen and a big appetite")}
               </div>
               <h1 className="mt-1.5 font-arcade text-[clamp(1.25rem,3vw,1.75rem)] leading-relaxed text-cream-100 text-shadow-pixel">
-                Open Your Restaurant
+                {t("Open Your Restaurant")}
               </h1>
               <p className="mt-1 max-w-xl text-[0.76rem] leading-relaxed text-cream-300/55">
-                Choose a name, a mood, and a difficulty. The flavor engine and your save live
-                in this browser, so you can keep cooking offline.
+                {t("Choose a name, a mood, and a difficulty. The flavor engine and your save live in this browser, so you can keep cooking offline.")}
               </p>
             </div>
 
@@ -109,24 +109,24 @@ export function NewGameScreen() {
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className="micro-label mb-1 block text-cream-300/50">Chef name</span>
+                    <span className="micro-label mb-1 block text-cream-300/50">{t("Chef name")}</span>
                     <input
                       className="pixel-input"
                       value={chefName}
                       maxLength={24}
                       onChange={(event) => setChefName(event.target.value)}
-                      placeholder="Chef"
+                      placeholder={t("Chef")}
                       autoFocus
                     />
                   </label>
                   <label className="block">
-                    <span className="micro-label mb-1 block text-cream-300/50">Restaurant name</span>
+                    <span className="micro-label mb-1 block text-cream-300/50">{t("Restaurant name")}</span>
                     <input
                       className="pixel-input"
                       value={restaurantName}
                       maxLength={28}
                       onChange={(event) => setRestaurantName(event.target.value)}
-                      placeholder="The Little Ladle"
+                      placeholder={t("The Little Ladle")}
                     />
                   </label>
                 </div>
@@ -136,12 +136,12 @@ export function NewGameScreen() {
                   className="mt-1.5 inline-flex items-center gap-1 text-[0.58rem] text-cream-300/35 hover:text-ember-300"
                 >
                   <PixelIcon name="sparkle" size={8} />
-                  Surprise me
+                  {t("Surprise me")}
                 </button>
 
                 <div className="mt-4">
                   <span className="micro-label mb-1.5 block text-cream-300/50">
-                    Service difficulty
+                    {t("Service difficulty")}
                   </span>
                   <div className="grid gap-1.5 sm:grid-cols-3">
                     {(["cozy", "classic", "chaotic"] as GameDifficulty[]).map((option) => {
@@ -180,10 +180,10 @@ export function NewGameScreen() {
 
                 <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                   {[
-                    { label: "Starting coins", value: `${GAME_CONFIG.startingCoins}` },
-                    { label: "Seats", value: `${GAME_CONFIG.baseSeats}` },
-                    { label: "Cooking stations", value: `${GAME_CONFIG.baseCookingStations}` },
-                    { label: "Opening hours", value: "08:00–22:00" },
+                    { label: t("Starting coins"), value: `${GAME_CONFIG.startingCoins}` },
+                    { label: t("Seats"), value: `${GAME_CONFIG.baseSeats}` },
+                    { label: t("Cooking stations"), value: `${GAME_CONFIG.baseCookingStations}` },
+                    { label: t("Opening hours"), value: "08:00–22:00" },
                   ].map((item) => (
                     <div
                       key={item.label}
@@ -201,15 +201,14 @@ export function NewGameScreen() {
 
                 {hasSave && (
                   <p className="mt-2 border border-tomato-400/20 bg-tomato-500/[0.07] px-2 py-1 text-[0.58rem] leading-snug text-cream-300/50">
-                    A save already exists. Starting a new restaurant replaces the autosave;
-                    the previous autosave is kept in the backup slot.
+                    {t("A save already exists. Starting a new restaurant replaces the autosave; the previous autosave is kept in the backup slot.")}
                   </p>
                 )}
 
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <button type="submit" className="pixel-btn pixel-btn-primary pixel-btn-lg">
                     <PixelIcon name="pot" size={12} />
-                    Start Day One
+                    {t("Start Day One")}
                   </button>
                   <button
                     type="button"
@@ -219,7 +218,7 @@ export function NewGameScreen() {
                     }}
                     className="pixel-btn pixel-btn-ghost"
                   >
-                    Back
+                    {t("Back")}
                   </button>
                 </div>
               </form>
@@ -229,24 +228,24 @@ export function NewGameScreen() {
                 <div className="relative flex h-full flex-col">
                   <div className="flex items-center gap-2">
                     <div className="flex h-12 w-12 items-center justify-center border-2 border-black/50 bg-[#1b1225]">
-                      <CustomerSprite variant="chef" size={38} alt="Your chef" />
+                      <CustomerSprite variant="chef" size={38} alt={t("Your chef")} />
                     </div>
                     <div>
                       <div className="font-arcade text-[0.46rem] text-ember-300/70">
-                        YOUR KITCHEN
+                        {t("YOUR KITCHEN")}
                       </div>
                       <div className="mt-0.5 text-[0.7rem] font-bold text-cream-100/85">
                         {restaurantName || "The Little Ladle"}
                       </div>
                       <div className="text-[0.52rem] text-cream-300/35">
-                        {chefName || "Chef"} · opening day
+                        {t("{chef} · opening day", { chef: chefName || t("Chef") })}
                       </div>
                     </div>
                   </div>
 
                   <div className="relative mt-3 border-2 border-black/40 bg-[#f6e7c8] px-3 py-2 text-[#2a1a1d] shadow-[0_3px_0_rgba(0,0,0,0.3)]">
                     <div className="font-arcade text-[0.42rem] uppercase text-[#8f3a2c]">
-                      Tonight&apos;s pantry
+                      {t("Tonight's pantry")}
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {previewIngredients.map((ingredient) => (
@@ -255,20 +254,22 @@ export function NewGameScreen() {
                         </span>
                       ))}
                       <span className="self-center text-[0.55rem] text-[#2a1a1d]/50">
-                        +{INITIAL_INGREDIENT_IDS.length - previewIngredients.length} more
+                        {t("+{count} more", {
+                          count:
+                            INITIAL_INGREDIENT_IDS.length - previewIngredients.length,
+                        })}
                       </span>
                     </div>
                     <div className="mt-1.5 border-t border-[#2a1a1d]/10 pt-1 text-[0.55rem] leading-snug text-[#2a1a1d]/65">
-                      A small pantry, a big world of flavor. Guests will describe cravings
-                      rather than dishes — the rest is up to your palate.
+                      {t("A small pantry, a big world of flavor. Guests will describe cravings rather than dishes — the rest is up to your palate.")}
                     </div>
                   </div>
 
                   <div className="mt-3 space-y-1.5">
                     {[
-                      { icon: "people" as const, text: "8 seats and up to 8 guests at once." },
-                      { icon: "clock" as const, text: "Serve before the patience bar runs dry." },
-                      { icon: "star" as const, text: "Perfect dishes build reputation and stars." },
+                      { icon: "people" as const, text: t("8 seats and up to 8 guests at once.") },
+                      { icon: "clock" as const, text: t("Serve before the patience bar runs dry.") },
+                      { icon: "star" as const, text: t("Perfect dishes build reputation and stars.") },
                     ].map((tip) => (
                       <div
                         key={tip.text}
@@ -281,8 +282,7 @@ export function NewGameScreen() {
                   </div>
 
                   <div className="mt-auto pt-3 text-[0.5rem] text-cream-300/25">
-                    Tip: ingredients have quantities. A little goes a long way — and a heavy
-                    hand can drown the flavor you were chasing.
+                    {t("Tip: ingredients have quantities. A little goes a long way — and a heavy hand can drown the flavor you were chasing.")}
                   </div>
                 </div>
               </aside>

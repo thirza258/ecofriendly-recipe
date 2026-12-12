@@ -14,6 +14,7 @@ import { PauseModal } from "../components/modals/PauseModal";
 import { ServeResultCard } from "../components/ui/ServeResultCard";
 import { PixelIcon, type IconName } from "../sprites/icons";
 import { playSfx } from "../services/audio";
+import { t } from "../i18n";
 
 type MobilePane = "dining" | "kitchen" | "pantry" | "info";
 
@@ -39,7 +40,12 @@ export function Gameplay() {
 
   useGameTick();
   useDocumentTitle(
-    progress ? `Day ${progress.day} — ${progress.restaurantName} — DinnerBits` : "DinnerBits",
+    progress
+      ? t("Day {day} — {restaurant} — DinnerBits", {
+          day: progress.day,
+          restaurant: progress.restaurantName,
+        })
+      : "DinnerBits",
   );
 
   useEffect(() => {
@@ -80,7 +86,7 @@ export function Gameplay() {
           className="pixel-btn pixel-btn-primary"
           onClick={() => useGameStore.getState().quitToMenu()}
         >
-          Return to the main menu
+          {t("Return to the main menu")}
         </button>
       </div>
     );
@@ -136,7 +142,7 @@ export function Gameplay() {
 
       <nav
         className="z-30 flex flex-none items-stretch gap-1 border-t-2 border-black/70 bg-[#171020]/98 px-1.5 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur min-[1200px]:hidden"
-        aria-label="Game panes"
+        aria-label={t("Game panes")}
       >
         {MOBILE_TABS.map((tab) => {
           const active = pane === tab.id;
@@ -164,7 +170,7 @@ export function Gameplay() {
                   </span>
                 )}
               </span>
-              <span className="text-[0.55rem] font-bold leading-none">{tab.label}</span>
+              <span className="text-[0.55rem] font-bold leading-none">{t(tab.label)}</span>
               {active && (
                 <span className="absolute inset-x-2 -bottom-px h-0.5 bg-ember-400" />
               )}
@@ -185,7 +191,9 @@ export function Gameplay() {
           className="pixel-btn pixel-btn-tide pixel-btn-sm fixed bottom-[4.4rem] right-2 z-40 shadow-[0_3px_0_rgba(0,0,0,0.5)]"
         >
           <PixelIcon name="station" size={10} />
-          {ready > 0 ? `${ready} ready to serve` : `${activeStation} pot${activeStation > 1 ? "s" : ""} on the stove`}
+          {ready > 0
+            ? t("{count} ready to serve", { count: ready })
+            : t("{count} pots on the stove", { count: activeStation })}
           <PixelIcon name="right" size={8} />
         </button>
       )}

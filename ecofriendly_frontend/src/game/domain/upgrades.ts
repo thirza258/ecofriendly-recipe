@@ -4,8 +4,9 @@ import type {
   UpgradeDefinition,
 } from "./types";
 import { GAME_CONFIG } from "./config";
+import { localizeRecord } from "../i18n";
 
-export const UPGRADES: UpgradeDefinition[] = [
+const UPGRADE_DATA: UpgradeDefinition[] = [
   {
     id: "extra_tables",
     name: "Extra Tables",
@@ -107,6 +108,10 @@ export const UPGRADES: UpgradeDefinition[] = [
   },
 ];
 
+export const UPGRADES: UpgradeDefinition[] = UPGRADE_DATA.map((upgrade) =>
+  localizeRecord(upgrade, ["name", "description", "effectText"]),
+);
+
 export const UPGRADE_BY_ID: Record<string, UpgradeDefinition> = Object.fromEntries(
   UPGRADES.map((upgrade) => [upgrade.id, upgrade]),
 );
@@ -171,7 +176,7 @@ export function notebookLevel(game: Pick<GameProgress, "upgrades">): number {
   return getUpgradeLevel(game, "recipe_notebook");
 }
 
-export const EMPLOYEES: EmployeeDefinition[] = [
+const EMPLOYEE_DATA: EmployeeDefinition[] = [
   {
     id: "waiter",
     name: "Pip",
@@ -238,6 +243,10 @@ export const EMPLOYEES: EmployeeDefinition[] = [
     accent: "#b07acc",
   },
 ];
+
+export const EMPLOYEES: EmployeeDefinition[] = EMPLOYEE_DATA.map((employee) =>
+  localizeRecord(employee, ["name", "role", "description", "ability"]),
+);
 
 export const EMPLOYEE_BY_ID: Record<string, EmployeeDefinition> = Object.fromEntries(
   EMPLOYEES.map((employee) => [employee.id, employee]),

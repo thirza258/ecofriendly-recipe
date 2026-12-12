@@ -18,6 +18,7 @@ import {
 import { ACHIEVEMENTS } from "../../domain/achievements";
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import type { IconName } from "../../sprites/icons";
+import { t } from "../../i18n";
 
 function StatTile({
   icon,
@@ -91,15 +92,20 @@ export function ReputationPanel() {
                 {levelTitle(progress.level)}
               </h3>
               <span className="text-[0.55rem] text-cream-300/40">
-                Level {progress.level} · {formatCoins(progress.reputation)} reputation
+                {t("Level {level} · {reputation} reputation", {
+                  level: progress.level,
+                  reputation: formatCoins(progress.reputation),
+                })}
               </span>
             </div>
             <div className="mt-1 flex items-center gap-1">
               <StarRating stars={progress.stars} size={11} />
               <span className="ml-1 text-[0.55rem] text-cream-300/40">
                 {nextLevelRep
-                  ? `${Math.max(0, nextLevelRep - progress.reputation)} rep to next level`
-                  : "A culinary legend"}
+                  ? t("{reputation} rep to next level", {
+                      reputation: Math.max(0, nextLevelRep - progress.reputation),
+                    })
+                  : t("A culinary legend")}
               </span>
             </div>
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -118,7 +124,12 @@ export function ReputationPanel() {
                 />
               </div>
               <span className="text-[0.46rem] text-cream-300/30">
-                {star.stars < 5 ? `${Math.round(star.percent)}% to ${star.stars + 1}★` : "Five stars"}
+                {star.stars < 5
+                  ? t("{percent}% to {stars}★", {
+                      percent: Math.round(star.percent),
+                      stars: star.stars + 1,
+                    })
+                  : t("Five stars")}
               </span>
             </div>
           </div>
@@ -127,7 +138,7 @@ export function ReputationPanel() {
               <PixelIcon name="coin" size={10} />
               {formatCoins(progress.coins)}
             </div>
-            <div className="text-[0.5rem] text-cream-300/35">available coins</div>
+            <div className="text-[0.5rem] text-cream-300/35">{t("available coins")}</div>
           </div>
         </div>
       </div>
@@ -135,65 +146,65 @@ export function ReputationPanel() {
       <div className="mt-2 grid grid-cols-3 gap-1">
         <StatTile
           icon="pot"
-          label="Served"
+          label={t("Served")}
           value={String(progress.stats.served)}
-          hint="Dishes served across your career"
+          hint={t("Dishes served across your career")}
           color="#6cc7c3"
         />
         <StatTile
           icon="star"
-          label="Perfect"
+          label={t("Perfect")}
           value={String(progress.stats.perfect)}
-          hint="Dishes scoring 95 or more"
+          hint={t("Dishes scoring 95 or more")}
           color="#ffc857"
         />
         <StatTile
           icon="heart"
-          label="Avg. happy"
+          label={t("Avg. happy")}
           value={avgSatisfaction ? `${avgSatisfaction}%` : "—"}
-          hint="Average customer satisfaction score"
+          hint={t("Average customer satisfaction score")}
           color="#8fbf7f"
         />
         <StatTile
           icon="coin"
-          label="Today"
+          label={t("Today")}
           value={`${dailyProfit >= 0 ? "+" : ""}${formatCoins(dailyProfit)}`}
-          hint="Today's revenue minus recorded expenses before salaries"
+          hint={t("Today's revenue minus recorded expenses before salaries")}
           color={dailyProfit >= 0 ? "#ffd27d" : "#e4574f"}
         />
         <StatTile
           icon="clock"
-          label="Missed"
+          label={t("Missed")}
           value={String(progress.stats.failed)}
-          hint="Guests who left unserved"
+          hint={t("Guests who left unserved")}
           color="#e4574f"
         />
         <StatTile
           icon="leaf"
-          label="Waste"
+          label={t("Waste")}
           value={String(progress.stats.waste)}
-          hint="Ingredients lost to discarded dishes"
+          hint={t("Ingredients lost to discarded dishes")}
           color="#b7d9a8"
         />
         <StatTile
           icon="people"
-          label="Regulars"
+          label={t("Regulars")}
           value={String(progress.stats.returningServed)}
-          hint="Returning customers served"
+          hint={t("Returning customers served")}
           color="#ffb3cf"
         />
         <StatTile
           icon="sparkle"
-          label="Synergy best"
+          label={t("Synergy best")}
           value={String(progress.stats.maxSynergies)}
-          hint="Most pairings in one dish"
+          hint={t("Most pairings in one dish")}
           color="#b07acc"
         />
         <StatTile
           icon="clock"
-          label="Fast plates"
+          label={t("Fast plates")}
           value={String(progress.stats.fastServes)}
-          hint="Dishes served before patience fell below 80%"
+          hint={t("Dishes served before patience fell below 80%")}
           color="#a5e6e0"
         />
       </div>
@@ -201,10 +212,14 @@ export function ReputationPanel() {
       <details open className="mt-2 border border-white/10 bg-black/10">
         <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2 py-1.5 text-[0.64rem] font-bold text-cream-100/80 hover:bg-white/[0.03]">
           <PixelIcon name="gear" size={10} className="text-ember-400" />
-          Restaurant upgrades
+          {t("Restaurant upgrades")}
           <span className="ml-auto text-[0.5rem] font-normal text-cream-300/35">
-            {UPGRADES.filter((upgrade) => (progress.upgrades[upgrade.id] ?? 0) > 0).length}/
-            {UPGRADES.length} started
+            {t("{started}/{total} started", {
+              started: UPGRADES.filter(
+                (upgrade) => (progress.upgrades[upgrade.id] ?? 0) > 0,
+              ).length,
+              total: UPGRADES.length,
+            })}
           </span>
         </summary>
         <div className="space-y-1 border-t border-white/5 p-1.5">
@@ -244,7 +259,7 @@ export function ReputationPanel() {
                     {locked && (
                       <span className="inline-flex items-center gap-0.5 text-[0.46rem] text-cream-300/35">
                         <PixelIcon name="eye" size={6} />
-                        level {upgrade.prerequisiteLevel}
+                        {t("level")} {upgrade.prerequisiteLevel}
                       </span>
                     )}
                   </div>
@@ -261,14 +276,16 @@ export function ReputationPanel() {
                   }`}
                   title={
                     maxed
-                      ? "Fully upgraded"
+                      ? t("Fully upgraded")
                       : locked
-                        ? `Requires restaurant level ${upgrade.prerequisiteLevel}`
-                        : `Upgrade for ${cost} coins`
+                        ? t("Requires restaurant level {level}", {
+                            level: upgrade.prerequisiteLevel,
+                          })
+                        : t("Upgrade for {cost} coins", { cost })
                   }
                 >
                   {maxed ? (
-                    "Max"
+                    t("Max")
                   ) : (
                     <>
                       <PixelIcon name="coin" size={7} />
@@ -285,15 +302,20 @@ export function ReputationPanel() {
       <details className="mt-1.5 border border-white/10 bg-black/10">
         <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2 py-1.5 text-[0.64rem] font-bold text-cream-100/80 hover:bg-white/[0.03]">
           <PixelIcon name="people" size={10} className="text-tide-300" />
-          Staff
+          {t("Staff")}
           <span className="ml-auto text-[0.5rem] font-normal text-cream-300/35">
-            {Object.keys(progress.employees).length}/{EMPLOYEES.length} hired
-            {salaries > 0 ? ` · ${formatCoins(salaries)}/day` : ""}
+            {t("{hired}/{total} hired", {
+              hired: Object.keys(progress.employees).length,
+              total: EMPLOYEES.length,
+            })}
+            {salaries > 0
+              ? ` · ${t("{cost}/day", { cost: formatCoins(salaries) })}`
+              : ""}
           </span>
         </summary>
         <div className="space-y-1 border-t border-white/5 p-1.5">
           <p className="px-0.5 text-[0.5rem] leading-snug text-cream-300/35">
-            Salaries are paid at closing. Assigning the right people gives you more room to focus on flavor.
+            {t("Salaries are paid at closing. Assigning the right people gives you more room to focus on flavor.")}
           </p>
           {EMPLOYEES.map((employee) => {
             const state = progress.employees[employee.id];
@@ -343,7 +365,7 @@ export function ReputationPanel() {
                     )}
                     {locked && !hired && (
                       <span className="text-[0.46rem] text-cream-300/35">
-                        level {employee.prerequisiteLevel}
+                        {t("level")} {employee.prerequisiteLevel}
                       </span>
                     )}
                   </div>
@@ -352,7 +374,10 @@ export function ReputationPanel() {
                   </div>
                   {hired && (
                     <div className="text-[0.46rem] text-cream-300/30">
-                      Salary {employeeSalary(employee, state.level)}/day · level {state.level}
+                      {t("Salary {salary}/day · level {level}", {
+                        salary: employeeSalary(employee, state.level),
+                        level: state.level,
+                      })}
                     </div>
                   )}
                 </div>
@@ -367,16 +392,21 @@ export function ReputationPanel() {
                   }`}
                   title={
                     maxed
-                      ? "Fully trained"
+                      ? t("Fully trained")
                       : !hired && locked
-                        ? `Requires restaurant level ${employee.prerequisiteLevel}`
+                        ? t("Requires restaurant level {level}", {
+                            level: employee.prerequisiteLevel,
+                          })
                         : hired
-                          ? `Train to level ${state.level + 1} for ${cost} coins`
-                          : `Hire for ${cost} coins`
+                          ? t("Train to level {level} for {cost} coins", {
+                              level: state.level + 1,
+                              cost,
+                            })
+                          : t("Hire for {cost} coins", { cost })
                   }
                 >
                   {maxed ? (
-                    "Max"
+                    t("Max")
                   ) : (
                     <>
                       <PixelIcon name="coin" size={7} />
@@ -393,7 +423,7 @@ export function ReputationPanel() {
       <details className="mt-1.5 border border-white/10 bg-black/10">
         <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2 py-1.5 text-[0.64rem] font-bold text-cream-100/80 hover:bg-white/[0.03]">
           <PixelIcon name="trophy" size={10} className="text-plum-300" />
-          Achievements
+          {t("Achievements")}
           <span className="ml-auto text-[0.5rem] font-normal text-cream-300/35">
             {unlockedAchievements.length}/{ACHIEVEMENTS.length}
           </span>
@@ -430,7 +460,9 @@ export function ReputationPanel() {
               onClick={() => setShowAllAchievements((value) => !value)}
               className="text-[0.5rem] text-ember-300/70 hover:text-ember-300"
             >
-              {showAllAchievements ? "Show fewer" : `Show all ${ACHIEVEMENTS.length}`}
+              {showAllAchievements
+                ? t("Show fewer")
+                : t("Show all {count}", { count: ACHIEVEMENTS.length })}
             </button>
           </div>
         )}

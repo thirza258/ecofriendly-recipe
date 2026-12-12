@@ -14,6 +14,7 @@ import {
 import { formatCoins, levelTitle } from "../../domain/config";
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { t } from "../../i18n";
 
 function SaveCard({
   slot,
@@ -24,17 +25,17 @@ function SaveCard({
   summary: ReturnType<typeof getSaveSummaries>[SaveSlot];
   onLoad: (slot: SaveSlot) => void;
 }) {
-  const label = slot === "auto" ? "Autosave" : "Backup";
+  const label = slot === "auto" ? t("Autosave") : t("Backup");
   const description =
     slot === "auto"
-      ? "Your latest restaurant, saved automatically."
-      : "The previous autosave, kept as a safety net.";
+      ? t("Your latest restaurant, saved automatically.")
+      : t("The previous autosave, kept as a safety net.");
   if (!summary) {
     return (
       <div className="flex min-h-[7rem] flex-col items-center justify-center border-2 border-dashed border-white/10 bg-black/10 p-3 text-center">
         <PixelIcon name="save" size={20} className="text-cream-300/20" />
         <div className="mt-1.5 text-[0.72rem] font-bold text-cream-300/40">
-          {label} is empty
+          {t("{label} is empty", { label })}
         </div>
         <div className="mt-0.5 text-[0.55rem] text-cream-300/30">{description}</div>
       </div>
@@ -54,7 +55,8 @@ function SaveCard({
         {summary.restaurantName}
       </div>
       <div className="mt-0.5 text-[0.6rem] text-cream-300/45">
-        Chef {summary.chefName} · Day {summary.day} · {levelTitle(summary.level)}
+        {t("Chef {name}", { name: summary.chefName })} ·{" "}
+        {t("Day {day}", { day: summary.day })} · {levelTitle(summary.level)}
       </div>
       <div className="mt-2 flex items-center gap-2 border-t border-white/5 pt-1.5">
         <div className="flex items-center gap-1 text-[0.68rem] font-bold text-ember-300">
@@ -67,7 +69,7 @@ function SaveCard({
           onClick={() => onLoad(slot)}
           className="pixel-btn pixel-btn-primary pixel-btn-sm ml-auto"
         >
-          Load
+          {t("Load")}
         </button>
       </div>
     </div>
@@ -90,16 +92,16 @@ export function LoadGameModal() {
   const copySyncCode = async () => {
     try {
       await navigator.clipboard.writeText(syncCode);
-      notify("Sync code copied", "Keep it private. Anyone with it can load this cloud backup.", "success", "save");
+      notify(t("Sync code copied"), t("Keep it private. Anyone with it can load this cloud backup."), "success", "save");
     } catch {
-      notify("Could not copy", "Select the code and copy it manually.", "error");
+      notify(t("Could not copy"), t("Select the code and copy it manually."), "error");
     }
   };
 
   const loadCloudSave = async () => {
     if (!setPlayerToken(syncCode)) {
       setCloudState("error");
-      setCloudMessage("That does not look like a valid sync code (UUID).");
+      setCloudMessage(t("That does not look like a valid sync code (UUID)."));
       return;
     }
     setCloudState("loading");
@@ -107,13 +109,13 @@ export function LoadGameModal() {
     const data = await fetchCloudSave();
     if (!data) {
       setCloudState("error");
-      setCloudMessage("No cloud save was found for this sync code, or the API is unreachable.");
+      setCloudMessage(t("No cloud save was found for this sync code, or the API is unreachable."));
       return;
     }
     const game = repairGame(data.game);
     if (!game) {
       setCloudState("error");
-      setCloudMessage("The cloud save is damaged and could not be repaired.");
+      setCloudMessage(t("The cloud save is damaged and could not be repaired."));
       return;
     }
     loadEnvelope({ version: game.version, savedAt: data.saved_at, game });
@@ -125,15 +127,15 @@ export function LoadGameModal() {
       const text = await file.text();
       importSaveText(text);
     } catch {
-      notify("Could not read file", "Try a DinnerBits .json export.", "error");
+      notify(t("Could not read file"), t("Try a DinnerBits .json export."), "error");
     }
   };
 
   return (
     <Modal
       open={open}
-      title="Load a Restaurant"
-      subtitle="Choose a local save. Your progress never leaves this browser unless you export it."
+      title={t("Load a Restaurant")}
+      subtitle={t("Choose a local save. Your progress never leaves this browser unless you export it.")}
       icon="save"
       onClose={() => setOpen(false)}
       size="md"
@@ -146,7 +148,7 @@ export function LoadGameModal() {
             onClick={() => fileRef.current?.click()}
           >
             <PixelIcon name="left" size={9} />
-            Import save file
+            {t("Import save file")}
           </button>
           <input
             ref={fileRef}
@@ -159,7 +161,7 @@ export function LoadGameModal() {
             }}
           />
           <button type="button" className="pixel-btn" onClick={() => setOpen(false)}>
-            Cancel
+            {t("Cancel")}
           </button>
         </>
       }
@@ -170,32 +172,30 @@ export function LoadGameModal() {
       </div>
       {!summaries.auto && !summaries.backup && (
         <p className="mt-3 text-center text-[0.64rem] leading-relaxed text-cream-300/40">
-          There are no saves yet. Start a new restaurant, or import a save file from another
-          browser.
+          {t("There are no saves yet. Start a new restaurant, or import a save file from another browser.")}
         </p>
       )}
       <div className="mt-3 border border-tide-400/20 bg-tide-400/[0.04] p-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <PixelIcon name="save" size={9} className="text-tide-300" />
-          <span className="text-[0.66rem] font-bold text-cream-100/80">Cloud backup</span>
+          <span className="text-[0.66rem] font-bold text-cream-100/80">{t("Cloud backup")}</span>
           <span className="text-[0.52rem] text-cream-300/35">
-            Anonymous sync code · player-owned
+            {t("Anonymous sync code · player-owned")}
           </span>
         </div>
         <p className="mt-0.5 text-[0.55rem] leading-snug text-cream-300/35">
-          Restore a save from the DinnerBits API. The sync code is the only key; treat it like
-          a password.
+          {t("Restore a save from the DinnerBits API. The sync code is the only key; treat it like a password.")}
         </p>
         <div className="mt-1.5 flex flex-wrap items-stretch gap-1">
           <input
             className="pixel-input h-7 min-h-0 min-w-[10rem] flex-1 font-mono text-[0.56rem]"
             value={syncCode}
             onChange={(event) => setSyncCode(event.target.value)}
-            aria-label="Cloud sync code"
+            aria-label={t("Cloud sync code")}
             spellCheck={false}
           />
           <button type="button" className="pixel-btn pixel-btn-sm" onClick={() => void copySyncCode()}>
-            Copy
+            {t("Copy")}
           </button>
           <button
             type="button"
@@ -203,7 +203,7 @@ export function LoadGameModal() {
             disabled={cloudState === "loading"}
             onClick={() => void loadCloudSave()}
           >
-            {cloudState === "loading" ? "Loading…" : "Load cloud save"}
+            {cloudState === "loading" ? t("Loading…") : t("Load cloud save")}
           </button>
         </div>
         {cloudMessage && (
@@ -214,8 +214,7 @@ export function LoadGameModal() {
       </div>
 
       <p className="mt-3 border-t border-white/5 pt-2 text-[0.55rem] leading-relaxed text-cream-300/30">
-        Saves are versioned and repaired on load when possible. For extra safety, export a save
-        from Settings after an important day.
+        {t("Saves are versioned and repaired on load when possible. For extra safety, export a save from Settings after an important day.")}
       </p>
     </Modal>
   );

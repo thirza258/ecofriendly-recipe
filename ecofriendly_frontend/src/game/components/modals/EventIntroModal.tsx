@@ -4,25 +4,28 @@ import { formatDay } from "../../domain/config";
 import { IngredientIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { t } from "../../i18n";
 
 function ModifierChips() {
   const event = useGameStore((state) => state.progress?.event);
   if (!event) return null;
   const modifiers: Array<{ label: string; color: string }> = [];
-  if (event.spawnMultiplier > 1.08) modifiers.push({ label: "Busier dining room", color: "#6cc7c3" });
-  else if (event.spawnMultiplier < 0.92) modifiers.push({ label: "Quieter dining room", color: "#8a7aa8" });
-  if (event.patienceMultiplier < 0.97) modifiers.push({ label: "Guests less patient", color: "#e4574f" });
-  else if (event.patienceMultiplier > 1.03) modifiers.push({ label: "Guests more patient", color: "#8fbf7f" });
+  if (event.spawnMultiplier > 1.08) modifiers.push({ label: t("Busier dining room"), color: "#6cc7c3" });
+  else if (event.spawnMultiplier < 0.92) modifiers.push({ label: t("Quieter dining room"), color: "#8a7aa8" });
+  if (event.patienceMultiplier < 0.97) modifiers.push({ label: t("Guests less patient"), color: "#e4574f" });
+  else if (event.patienceMultiplier > 1.03) modifiers.push({ label: t("Guests more patient"), color: "#8fbf7f" });
   if (event.rewardMultiplier > 1.01) {
     modifiers.push({
-      label: `Rewards +${Math.round((event.rewardMultiplier - 1) * 100)}%`,
+      label: t("Rewards +{percent}%", {
+        percent: Math.round((event.rewardMultiplier - 1) * 100),
+      }),
       color: "#ffc857",
     });
   }
-  if (event.freshnessBonus > 0) modifiers.push({ label: "Fresher ingredients", color: "#8fbf7f" });
-  if (event.freshnessBonus < 0) modifiers.push({ label: "Stock loses freshness", color: "#f28b50" });
-  if (event.forceArchetype) modifiers.push({ label: "A special guest is expected", color: "#b07acc" });
-  if (modifiers.length === 0) modifiers.push({ label: "No special modifiers", color: "#cbb894" });
+  if (event.freshnessBonus > 0) modifiers.push({ label: t("Fresher ingredients"), color: "#8fbf7f" });
+  if (event.freshnessBonus < 0) modifiers.push({ label: t("Stock loses freshness"), color: "#f28b50" });
+  if (event.forceArchetype) modifiers.push({ label: t("A special guest is expected"), color: "#b07acc" });
+  if (modifiers.length === 0) modifiers.push({ label: t("No special modifiers"), color: "#cbb894" });
   return (
     <div className="flex flex-wrap gap-1">
       {modifiers.map((modifier) => (
@@ -57,7 +60,7 @@ export function EventIntroModal() {
   return (
     <Modal
       open={open}
-      title={`Day ${formatDay(progress.day)} · ${event.title}`}
+      title={t("Day {day} · {event}", { day: formatDay(progress.day), event: t(event.title) })}
       subtitle={progress.restaurantName}
       icon={event.icon}
       onClose={dismiss}
@@ -71,11 +74,11 @@ export function EventIntroModal() {
             onClick={() => openHelp(true)}
           >
             <PixelIcon name="help" size={9} />
-            How to play
+            {t("How to play")}
           </button>
           <button type="button" className="pixel-btn pixel-btn-primary" onClick={dismiss}>
             <PixelIcon name="bell" size={10} />
-            Open the doors
+            {t("Open the doors")}
           </button>
         </>
       }
@@ -89,17 +92,17 @@ export function EventIntroModal() {
         </div>
         <div className="min-w-0">
           <p className="text-[0.8rem] leading-relaxed text-cream-200/85">
-            {event.description}
+            {t(event.description)}
           </p>
           <p className="mt-2 flex items-start gap-1.5 border-l-2 border-white/15 pl-2 text-[0.68rem] italic leading-snug text-cream-300/55">
             <PixelIcon name="sparkle" size={8} className="mt-0.5 flex-none text-ember-400/70" />
-            {event.hint}
+            {t(event.hint)}
           </p>
         </div>
       </div>
 
       <div className="mt-3">
-        <div className="micro-label mb-1 text-cream-300/45">Today&apos;s conditions</div>
+        <div className="micro-label mb-1 text-cream-300/45">{t("Today's conditions")}</div>
         <ModifierChips />
       </div>
 
@@ -107,14 +110,14 @@ export function EventIntroModal() {
         <div className="mt-3 border border-white/8 bg-white/[0.02] p-2">
           <div className="micro-label mb-1 flex items-center gap-1 text-cream-300/45">
             <PixelIcon name="leaf" size={8} className="text-sage-300" />
-            In season today
+            {t("In season today")}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {seasonal.map((ingredient) => (
               <span
                 key={ingredient.id}
                 className="inline-flex items-center gap-1 border border-sage-400/20 bg-sage-400/[0.06] px-1.5 py-0.5 text-[0.58rem] text-cream-200/70"
-                title="Seasonal ingredients add 8% to dish value"
+                title={t("Seasonal ingredients add 8% to dish value")}
               >
                 <IngredientIcon ingredient={ingredient} size={14} />
                 {ingredient.name}
@@ -122,7 +125,7 @@ export function EventIntroModal() {
             ))}
           </div>
           <p className="mt-1 text-[0.52rem] text-cream-300/30">
-            Seasonal ingredients earn a small bonus and start the day fresher.
+            {t("Seasonal ingredients earn a small bonus and start the day fresher.")}
           </p>
         </div>
       )}
@@ -130,18 +133,18 @@ export function EventIntroModal() {
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/5 pt-2 text-[0.56rem] text-cream-300/35">
         <span className="flex items-center gap-1">
           <PixelIcon name="coin" size={8} className="text-ember-400/70" />
-          {progress.coins} coins
+          {t("{count} coins", { count: progress.coins })}
         </span>
         <span className="flex items-center gap-1">
           <PixelIcon name="star" size={8} className="text-ember-400/70" />
-          {progress.stars}/5 stars
+          {t("{stars}/5 stars", { stars: progress.stars })}
         </span>
         <span className="flex items-center gap-1">
           <PixelIcon name="people" size={8} className="text-tide-300/70" />
-          {staffCount} staff
+          {t("{count} staff", { count: staffCount })}
         </span>
         {staffCount > 0 && (
-          <span className="text-cream-300/25">salaries paid at closing</span>
+          <span className="text-cream-300/25">{t("salaries paid at closing")}</span>
         )}
       </div>
     </Modal>

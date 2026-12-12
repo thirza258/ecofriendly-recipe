@@ -21,7 +21,7 @@ import {
 import { chooseCustomerArchetype, CUSTOMER_BY_ID } from "./customers";
 import { generateFlavorTarget, generateRiddle, relationshipGreeting } from "./orders";
 import { createEmptyDaily, createEmptyLifetime } from "./economy";
-import { EVENTS, pickSeasonalIngredients, rollDailyEvent } from "./events";
+import { createInitialEvent, pickSeasonalIngredients, rollDailyEvent } from "./events";
 import { freshnessDecayMultiplier, patienceMaxMultiplier, seatCapacity, stationCount, stockCap } from "./upgrades";
 import {
   makeSeed,
@@ -69,7 +69,7 @@ export function syncSlotCount(game: GameProgress, count: number): GameProgress {
 }
 
 function makeInitialEvent() {
-  return structuredClone(EVENTS[0]);
+  return createInitialEvent();
 }
 
 export function createNewGame(options: NewGameOptions): GameProgress {

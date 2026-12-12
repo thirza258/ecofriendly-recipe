@@ -1,10 +1,11 @@
 import type { ConflictHit, SynergyRule } from "./types";
+import { localizeRecord } from "../i18n";
 
 /**
  * Pairing rules fire once per dish when both ingredients are present.
  * They are game-balance rules, not strict culinary laws.
  */
-export const SYNERGIES: SynergyRule[] = [
+const SYNERGY_DATA: SynergyRule[] = [
   {
     id: "sea_breeze",
     ingredients: ["fish", "lemon"],
@@ -147,7 +148,11 @@ export const SYNERGIES: SynergyRule[] = [
   },
 ];
 
-export const CONFLICT_RULES: Array<{
+export const SYNERGIES: SynergyRule[] = SYNERGY_DATA.map((synergy) =>
+  localizeRecord(synergy, ["label", "description"]),
+);
+
+export const CONFLICT_DATA: Array<{
   id: string;
   label: string;
   description: string;
@@ -183,6 +188,10 @@ export const CONFLICT_RULES: Array<{
     description: "The overall flavor is so intense that nuance disappears.",
   },
 ];
+
+export const CONFLICT_RULES = CONFLICT_DATA.map((conflict) =>
+  localizeRecord(conflict, ["label", "description"]),
+);
 
 export const CONFLICT_BY_ID: Record<string, ConflictHit> = Object.fromEntries(
   CONFLICT_RULES.map((rule) => [rule.id, rule]),

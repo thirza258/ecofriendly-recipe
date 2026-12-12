@@ -23,6 +23,7 @@ Open **http://localhost:7345**.
 
 - The game is served by Nginx.
 - `/api/` is proxied internally to Django; the API port is never published.
+- `/sitemap.xml` and `/robots.txt` are generated at build time. Set `SITE_URL` in `.env` to your public URL before building; it defaults to `https://dinnerbits.nevatal.id`.
 - API docs: **http://localhost:7345/api/docs/**
 - PostgreSQL data lives in the `dinnerbits_pgdata` volume.
 - Stop with `docker compose down` (add `-v` to also delete the database).
@@ -79,6 +80,7 @@ Vite proxies `/api` to `127.0.0.1:8000`, so cloud save sync and the Community Bo
 - **Daily systems**: opening/intro event, service, closing report, ingredient freshness decay, seasonal ingredients, salaries, food waste/eco score, returning regulars, and special guests.
 - **Story/event modifiers**: rainy rushes, festivals, critic rumors, harvests, shortages, heatwaves, quiet evenings, birthdays, market days, and starry nights.
 - **Modes**: Story (the main restaurant), Creative Kitchen (unlimited experimentation), and Challenges (a date-seeded Daily Craving plus four curated scenarios).
+- **Original score**: “Cozy Ember”, a 62-second looping waltz in F major with felt piano, celesta, upright bass, brushes, and room reverb. The generator is included at `ecofriendly_frontend/scripts/generate-cozy-song.mjs`.
 - **Local-first saves**: versioned autosave, backup slot, import/export, save repair, manual save, and autosaving on important transitions.
 - **Optional cloud**: save backup, server-verified orders, daily reports, and a public leaderboard. The game never blocks on the network.
 
@@ -87,8 +89,9 @@ Vite proxies `/api` to `127.0.0.1:8000`, so cloud save sync and the Community Bo
 - Keyboard-reachable controls, visible focus states, Escape to close dialogs / pause.
 - Flavor names are always paired with colors; numeric 0–5 values can be shown or hidden.
 - Reduced-motion mode, interface scaling, game speed, pause, and difficulty.
-- Independent music/SFX/master volumes; all music and effects are synthesized with the Web Audio API.
+- Independent music/SFX/master volumes. The original background waltz **“Cozy Ember”** was composed and synthesized for DinnerBits (felt piano, celesta, upright bass, brushed waltz accompaniment, and a warm room tail), and sound effects are synthesized live with the Web Audio API.
 - Responsive layouts: four panes on desktop, adaptive pane tabs on tablet/mobile, touch-friendly buttons and pantry clicks as an alternative to drag-and-drop.
+- Interface languages: English, Spanish, Indonesian, Japanese, Simplified Chinese, and Hindi. The language picker is in Settings and on the main menu. UI chrome, gameplay guidance, flavor/ingredient/customer names, generated riddles, and report/toast text are localized; some long-form lore and legacy saved log entries may remain in their original language.
 
 ---
 
@@ -99,7 +102,7 @@ Vite proxies `/api` to `127.0.0.1:8000`, so cloud save sync and the Community Bo
 | UI | React 19, TypeScript, Vite 6, Tailwind CSS |
 | State | Zustand |
 | Art | Procedural pixel sprites rendered as SVG (no external art assets) |
-| Audio | Web Audio API synthesis |
+| Audio | Original “Cozy Ember” waltz + Web Audio SFX synthesis |
 | Domain | Deterministic TypeScript flavor/restaurant engine, tested with Vitest |
 | API | Django 6, Django REST Framework, drf-spectacular |
 | Database | PostgreSQL in Docker (SQLite for local development) |
@@ -113,6 +116,8 @@ See:
 - [docs/FLAVOR_SYSTEM.md](docs/FLAVOR_SYSTEM.md) — exact flavor math and scoring
 - [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md) — REST endpoints and token auth
 - [docs/ASSET_GUIDELINES.md](docs/ASSET_GUIDELINES.md) — sprite, animation, and audio registry
+
+Public legal pages: **https://dinnerbits.nevatal.id/privacy.html** and **https://dinnerbits.nevatal.id/terms.html**. The game is a personal, non-commercial Nevatal project.
 
 ---
 
@@ -143,9 +148,10 @@ Copy `.env.example` to `.env` before a public deployment and change:
 - `SECRET_KEY`
 - `POSTGRES_PASSWORD`
 
-Optional frontend build variable:
+Optional frontend build variables:
 
 - `VITE_API_URL` — defaults to `/api/v1`; useful if the API is hosted on a different origin during development.
+- `SITE_URL` — canonical public URL used to generate `sitemap.xml` and `robots.txt`. The build runs the generator automatically; use e.g. `SITE_URL=https://your-domain.example npm run build` or set it in the root `.env` for Docker.
 
 Backend environment variables include `DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `API_THROTTLE_RATE`, and `GUNICORN_WORKERS`.
 
@@ -167,6 +173,12 @@ Never commit real secrets. The compose secrets in `.env.example` are placeholder
 │   │   ├── services/              # saves, cloud sync, audio
 │   │   └── hooks/
 │   ├── tests/
+│   ├── public/audio/              # original Cozy Ember waltz
+│   ├── public/privacy.html / terms.html  # legal pages
+│   ├── public/sitemap.xml         # generated; canonical URL + legal pages
+│   ├── public/robots.txt          # generated; points at the sitemap
+│   ├── src/game/i18n/             # six-language UI/gameplay catalogs
+│   ├── scripts/                   # music + sitemap generators
 │   ├── Dockerfile / nginx.conf
 │   └── package.json
 │
@@ -190,7 +202,7 @@ Never commit real secrets. The compose secrets in `.env.example` are placeholder
 
 DinnerBits implements the complete playable core and the progression/backend/persistence systems described in the PRD, plus the three additional modes. The following are intentionally left for future work:
 
-- Localization beyond English (the settings screen states this explicitly).
+- Full professional review of all six language catalogs; long-form lore and legacy saved log text may still fall back to English. Interface, gameplay labels, core content names, riddles, and reports are localized.
 - Multiplayer restaurants and competitive cooking events.
 - A larger customer roster for seating above ten; the current restaurant expands to 10 seats and ten named personalities.
 - Visual/cosmetics customization, recipe book collectibles, and seasonal content packs.

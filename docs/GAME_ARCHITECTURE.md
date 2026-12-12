@@ -17,6 +17,7 @@
 │   events · simulation                                               │
 │                                                                    │
 │  Services: localStorage saves · optional cloud fetch · WebAudio     │
+│            original “Cozy Ember” waltz + synthesized SFX            │
 └────────────────────────────────────────────────────────────────────┘
               │ optional fire-and-forget /api/v1
               ▼
@@ -73,6 +74,16 @@ The heart of the game. It has no dependency on the UI framework. All functions a
   no duplicate order IDs (one slot per visit), and local persistence at transitions.
 
 `settingsStore` persists only player preferences with Zustand's persist middleware.
+
+### Music & audio
+
+`services/audio.ts` builds master/music/SFX gain buses. On the first gesture it loads
+`public/audio/cozy-ember.mp3` — “Cozy Ember”, an original 62.6-second, 92 BPM, 3/4 waltz in
+F major — through the music bus and loops it with a Web Audio buffer source. The track is
+generated offline by `scripts/generate-cozy-song.mjs` (felt piano, celesta melody, upright
+bass, brushed waltz accompaniment, pad, vinyl texture, and a folded stereo reverb tail) and
+is royalty-free. If the asset cannot load/decode, the engine falls back to the original
+generative ambient loop. All sound effects are synthesized live.
 
 Key timings:
 - 2 game minutes per real second at 1×; game speed multiplies the tick.
@@ -166,6 +177,11 @@ local: the API is never on the critical path of a tick, ingredient click, or ser
 - Compose exposes only **web:7345 → container:80**. Backend and database ports are internal.
 - Nginx proxies `/api/`, `/admin/`, and `/static/` to the backend and serves the SPA
   with HTML5 history fallback.
+- `scripts/generate-sitemap.mjs` writes `public/sitemap.xml` and `public/robots.txt`;
+  `npm run build` always regenerates them from `SITE_URL` (default
+  `https://dinnerbits.nevatal.id`). Docker passes `SITE_URL` as a build argument. The
+  sitemap lists the canonical home URL plus the standalone privacy and terms pages; other
+  screens are in-app states rather than crawlable routes.
 
 ## Testing strategy
 

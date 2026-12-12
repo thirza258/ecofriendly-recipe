@@ -1,4 +1,5 @@
 import type { AchievementDefinition, GameProgress } from "./types";
+import { localizeRecord } from "../i18n";
 
 function hasRecord(
   game: GameProgress,
@@ -7,7 +8,7 @@ function hasRecord(
   return game.servedLog.some(predicate);
 }
 
-export const ACHIEVEMENTS: AchievementDefinition[] = [
+const ACHIEVEMENT_DATA: AchievementDefinition[] = [
   {
     id: "first_plate",
     name: "First Plate",
@@ -141,6 +142,10 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
       game.reports.some((report) => report.ecoScore >= 90 && report.served >= 5),
   },
 ];
+
+export const ACHIEVEMENTS: AchievementDefinition[] = ACHIEVEMENT_DATA.map(
+  (achievement) => localizeRecord(achievement, ["name", "description"]),
+);
 
 export const ACHIEVEMENT_BY_ID: Record<string, AchievementDefinition> = Object.fromEntries(
   ACHIEVEMENTS.map((achievement) => [achievement.id, achievement]),

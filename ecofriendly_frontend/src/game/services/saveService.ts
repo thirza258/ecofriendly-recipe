@@ -1,6 +1,7 @@
 import type { GameProgress, MetaSummary, SaveEnvelope } from "../domain/types";
 import { GAME_CONFIG } from "../domain/config";
 import { createNewGame } from "../domain/simulation";
+import { t } from "../i18n";
 
 const AUTO_KEY = "dinnerbits.save.auto.v1";
 const BACKUP_KEY = "dinnerbits.save.backup.v1";
@@ -270,12 +271,12 @@ export function importSave(raw: string): { envelope: SaveEnvelope | null; error?
         typeof parsed.format === "string" &&
         parsed.format !== EXPORT_FORMAT
       ) {
-        return { envelope: null, error: "That file is not a DinnerBits save." };
+        return { envelope: null, error: t("That file is not a DinnerBits save.") };
       }
     }
     const game = repairGame(gameRaw);
     if (!game) {
-      return { envelope: null, error: "This save file is damaged or incomplete." };
+      return { envelope: null, error: t("This save file is damaged or incomplete.") };
     }
     return {
       envelope: {
@@ -285,7 +286,7 @@ export function importSave(raw: string): { envelope: SaveEnvelope | null; error?
       },
     };
   } catch {
-    return { envelope: null, error: "Could not read that file as JSON." };
+    return { envelope: null, error: t("Could not read that file as JSON.") };
   }
 }
 

@@ -5,6 +5,7 @@ import { CustomerSprite } from "../../sprites/sprites";
 import { IngredientIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { FlavorSummary, GradeStamp } from "./FlavorUI";
+import { t } from "../../i18n";
 
 export function ServeResultCard() {
   const lastServe = useGameStore((state) => state.lastServe);
@@ -60,7 +61,7 @@ export function ServeResultCard() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="font-arcade text-[0.5rem] text-cream-300/60">
-              ORDER COMPLETE
+              {t("ORDER COMPLETE")}
             </div>
             <div className="truncate text-[0.85rem] font-bold text-cream-100">
               {archetype?.name ?? record.customerName}
@@ -71,7 +72,7 @@ export function ServeResultCard() {
             type="button"
             onClick={clear}
             className="text-cream-300/50 hover:text-cream-100"
-            aria-label="Dismiss result"
+            aria-label={t("Dismiss result")}
           >
             <PixelIcon name="close" size={9} />
           </button>
@@ -122,7 +123,7 @@ export function ServeResultCard() {
                 );
               })}
               <span className="ml-auto text-[0.56rem] text-cream-300/45">
-                quality {Math.round(record.quality * 100)}%
+                {t("quality")} {Math.round(record.quality * 100)}%
               </span>
             </div>
           )}

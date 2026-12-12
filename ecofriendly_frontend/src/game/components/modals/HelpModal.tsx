@@ -3,6 +3,7 @@ import { FLAVORS, FLAVOR_ORDER } from "../../domain/flavors";
 import { FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { t } from "../../i18n";
 
 const STEPS = [
   {
@@ -41,15 +42,15 @@ export function HelpModal() {
   return (
     <Modal
       open={open}
-      title="How to Cook in DinnerBits"
-      subtitle="A cozy game about reading between the flavors."
+      title={t("How to Cook in DinnerBits")}
+      subtitle={t("A cozy game about reading between the flavors.")}
       icon="book"
       onClose={() => setOpen(false)}
       size="lg"
       accent="#ffc857"
       footer={
         <button type="button" className="pixel-btn pixel-btn-primary" onClick={() => setOpen(false)}>
-          Back to the kitchen
+          {t("Back to the kitchen")}
         </button>
       }
     >
@@ -67,16 +68,16 @@ export function HelpModal() {
               <PixelIcon name={step.icon} size={13} />
             </span>
             <div>
-              <div className="text-[0.72rem] font-bold text-cream-100/85">{step.title}</div>
+              <div className="text-[0.72rem] font-bold text-cream-100/85">{t(step.title)}</div>
               <p className="mt-0.5 text-[0.62rem] leading-relaxed text-cream-300/50">
-                {step.body}
+                {t(step.body)}
               </p>
             </div>
           </div>
         ))}
       </div>
 
-      <h3 className="micro-label mb-1.5 mt-4 text-cream-300/55">The six flavors</h3>
+      <h3 className="micro-label mb-1.5 mt-4 text-cream-300/55">{t("The six flavors")}</h3>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {FLAVOR_ORDER.map((flavor) => (
           <div
@@ -105,22 +106,21 @@ export function HelpModal() {
         <div className="border border-ember-400/20 bg-ember-400/[0.05] p-2">
           <div className="flex items-center gap-1.5 text-[0.66rem] font-bold text-ember-300">
             <PixelIcon name="star" size={10} />
-            Scoring, at a glance
+            {t("Scoring, at a glance")}
           </div>
           <ul className="mt-1 space-y-0.5 text-[0.6rem] leading-relaxed text-cream-300/50">
-            <li>95–100 Perfect · 80–94 Excellent</li>
-            <li>65–79 Good · 45–64 Acceptable</li>
-            <li>25–44 Poor · 0–24 Terrible (no payment)</li>
+            <li>{t("95–100 Perfect · 80–94 Excellent")}</li>
+            <li>{t("65–79 Good · 45–64 Acceptable")}</li>
+            <li>{t("25–44 Poor · 0–24 Terrible (no payment)")}</li>
           </ul>
         </div>
         <div className="border border-tide-400/20 bg-tide-400/[0.04] p-2">
           <div className="flex items-center gap-1.5 text-[0.66rem] font-bold text-tide-300">
             <PixelIcon name="clock" size={10} />
-            Patience & pace
+            {t("Patience & pace")}
           </div>
           <p className="mt-1 text-[0.6rem] leading-relaxed text-cream-300/50">
-            Faster guests lose patience sooner. Serve while patience is high for bigger payments.
-            You can change game speed and pause any time; flavor math never depends on the clock.
+            {t("Faster guests lose patience sooner. Serve while patience is high for bigger payments. You can change game speed and pause any time; flavor math never depends on the clock.")}
           </p>
         </div>
       </div>
@@ -128,12 +128,10 @@ export function HelpModal() {
       <div className="mt-3 border border-white/8 bg-black/12 p-2">
         <div className="flex items-center gap-1.5 text-[0.66rem] font-bold text-cream-200/75">
           <PixelIcon name="gear" size={9} />
-          Controls & accessibility
+          {t("Controls & accessibility")}
         </div>
         <p className="mt-1 text-[0.6rem] leading-relaxed text-cream-300/45">
-          Everything is reachable by keyboard: Tab to move, Enter or Space to activate, Escape
-          to close dialogs. Drag-and-drop is optional — every ingredient has an “add to pot”
-          button. Flavor names accompany every color, and timers can be paused from the top bar.
+          {t("Everything is reachable by keyboard: Tab to move, Enter or Space to activate, Escape to close dialogs. Drag-and-drop is optional — every ingredient has an “add to pot” button. Flavor names accompany every color, and timers can be paused from the top bar.")}
         </p>
       </div>
     </Modal>

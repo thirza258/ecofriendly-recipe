@@ -19,8 +19,13 @@ import {
 import {
   INGREDIENTS_BY_ID,
 } from "../domain/ingredients";
-import { CUSTOMER_BY_ID } from "../domain/customers";
-import { generateDishNameFromIngredients } from "../domain/orders";
+import { CUSTOMER_BY_ID, pickReaction } from "../domain/customers";
+import { getLanguage, t } from "../i18n";
+import {
+  generateDishNameFromIngredients,
+  generateRiddle,
+  relationshipGreeting,
+} from "../domain/orders";
 import { evaluateDish } from "../domain/flavorEngine";
 import {
   buildDailyReport,
@@ -130,6 +135,7 @@ interface GameStore {
   setLoadOpen: (open: boolean) => void;
   dismissEventIntro: () => void;
   changeDifficulty: (difficulty: GameProgress["difficulty"]) => void;
+  refreshGeneratedText: () => void;
 
   tick: (deltaSeconds: number) => void;
 
@@ -251,7 +257,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   continueGame: () => {
     const envelope = loadLocalSave("auto") ?? loadLocalSave("backup");
     if (!envelope) {
-      get().notify("No save found", "Start a new restaurant to begin.", "error");
+      get().notify(t("No save found"), t("Start a new restaurant to begin."), "error");
       return false;
     }
     return get().loadEnvelope(envelope);
@@ -277,14 +283,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
     get().enqueueToasts([
       makeToast(
-        "Welcome back",
-        `${game.chefName}, day ${game.day} at ${game.restaurantName}.`,
+        t("Welcome back"),
+        t("{chef}, day {day} at {restaurant}.", {
+          chef: game.chefName,
+          day: game.day,
+          restaurant: game.restaurantName,
+        }),
         "success",
         "heart",
       ),
     ]);
-    // Persist the loaded state immediately so a refresh cannot fall back to
-    // an older local or cloud snapshot.
+    // Make generated prose match the active interface language, then persist
+    // the loaded state immediately so a refresh cannot fall back to an older
+    // local or cloud snapshot.
+    get().refreshGeneratedText();
     get().saveNow(true);
     return true;
   },
@@ -292,7 +304,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   loadSlot: (slot) => {
     const envelope = loadLocalSave(slot);
     if (!envelope) {
-      get().notify("That save is unavailable", "Try the other save slot.", "error");
+      get().notify(t("That save is unavailable"), t("Try the other save slot."), "error");
       return false;
     }
     return get().loadEnvelope(envelope);
@@ -301,7 +313,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   importSaveText: (raw) => {
     const result = importSave(raw);
     if (!result.envelope) {
-      get().notify("Could not import save", result.error ?? "Unknown error.", "error");
+      get().notify(t("Could not import save"), result.error ?? t("Unknown error."), "error");
       return false;
     }
     const loaded = get().loadEnvelope(result.envelope);
@@ -331,7 +343,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       });
       if (!silent) {
         get().enqueueToasts([
-          makeToast("Game saved", "Your kitchen is safe and sound.", "success", "save"),
+          makeToast(t("Game saved"), t("Your kitchen is safe and sound."), "success", "save"),
         ]);
       }
       if (useSettingsStore.getState().cloudSync) {
@@ -341,8 +353,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
     set({ saveStatus: { state: "error", error: result.error } });
     get().notify(
-      "Save failed",
-      result.error ?? "Local storage may be full. Export a backup from settings.",
+      t("Save failed"),
+      result.error ?? t("Local storage may be full. Export a backup from settings."),
       "error",
       "save",
     );
@@ -384,6 +396,36 @@ export const useGameStore = create<GameStore>((set, get) => ({
     playSfx("click");
   },
 
+  refreshGeneratedText: () => {
+    const progress = get().progress;
+    if (!progress) return;
+    const customers = progress.customers.map((customer) => {
+      const archetype = CUSTOMER_BY_ID[customer.archetypeId];
+      if (!archetype) return customer;
+      const rng = mulberry32(
+        makeSeed(customer.id, getLanguage(), "generated-text"),
+      );
+      const relationship = progress.relationships[customer.archetypeId];
+      return {
+        ...customer,
+        riddle: generateRiddle(customer.target, archetype, rng),
+        reaction: customer.reactionGrade
+          ? pickReaction(archetype, customer.reactionGrade, rng)
+          : customer.reaction,
+        relationshipNote:
+          customer.returning && relationship
+            ? relationshipGreeting(
+                archetype,
+                relationship.lastScore,
+                relationship.lastDish,
+                rng,
+              )
+            : customer.relationshipNote,
+      };
+    });
+    set({ progress: { ...progress, customers } });
+  },
+
   changeDifficulty: (difficulty) => {
     const progress = get().progress;
     useSettingsStore.getState().setGameplayDifficulty(difficulty);
@@ -392,8 +434,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ progress: updated });
     get().saveNow(true);
     get().notify(
-      "Difficulty changed",
-      "This affects the patience of guests who arrive from now on.",
+      t("Difficulty changed"),
+      t("This affects the patience of guests who arrive from now on."),
       "info",
       "gear",
     );
@@ -485,8 +527,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
           if (slotInfo && slotInfo.wastedQty > 0) {
             toasts.push(
               makeToast(
-                "Order abandoned",
-                `${slotInfo.wastedQty} ingredients were wasted.`,
+                t("Order abandoned"),
+                t("{count} ingredients were wasted.", { count: slotInfo.wastedQty }),
                 "error",
                 "trash",
               ),
@@ -501,8 +543,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
           if (selectedCustomerId === customer.id) selectedCustomerId = null;
           toasts.push(
             makeToast(
-              `${archetype?.name ?? "A guest"} left`,
-              "Their patience ran out. Reputation −4.",
+              t("{name} left", { name: archetype?.name ?? t("A guest") }),
+              t("Their patience ran out. Reputation −4."),
               "error",
               "clock",
             ),
@@ -547,8 +589,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const archetype = visit ? CUSTOMER_BY_ID[visit.archetypeId] : null;
         toasts.push(
           makeToast(
-            "Dish ready",
-            `${archetype?.name ?? "A guest"}'s dish is ready to serve.`,
+            t("Dish ready"),
+            t("{name}'s dish is ready to serve.", {
+              name: archetype?.name ?? t("A guest"),
+            }),
             "success",
             "bell",
           ),
@@ -592,7 +636,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         if (archetype?.special) {
           toasts.push(
             makeToast(
-              `${archetype.name} has arrived`,
+              t("{name} has arrived", { name: archetype.name }),
               archetype.title,
               "info",
               archetype.sprite === "chef" ? "pot" : "star",
@@ -689,7 +733,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       : undefined;
     const available = preferred ?? progress.slots.find((slot) => slot.visitId === null);
     if (!available) {
-      get().notify("All stations are busy", "Finish or discard a dish first.", "error", "station");
+      get().notify(t("All stations are busy"), t("Finish or discard a dish first."), "error", "station");
       playSfx("error");
       return;
     }
@@ -727,14 +771,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const ingredient = INGREDIENTS_BY_ID[ingredientId];
     if (!ingredient) return;
     if (ingredient.unlockLevel > progress.level) {
-      get().notify("Locked ingredient", "Raise your restaurant level to unlock this.", "error");
+      get().notify(t("Locked ingredient"), t("Raise your restaurant level to unlock this."), "error");
       return;
     }
     const existing = slot.ingredients.find((item) => item.ingredientId === ingredientId);
     if (!existing && slot.ingredients.length >= GAME_CONFIG.maxIngredientsPerDish) {
       get().notify(
-        "Too many flavors",
-        `A dish can hold ${GAME_CONFIG.maxIngredientsPerDish} ingredients.`,
+        t("Too many flavors"),
+        t("A dish can hold {count} ingredients.", { count: GAME_CONFIG.maxIngredientsPerDish }),
         "error",
         "flame",
       );
@@ -743,15 +787,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
     if (existing && existing.quantity >= GAME_CONFIG.maxQuantityPerIngredient) {
       get().notify(
-        "That is plenty",
-        `${ingredient.name} is already at maximum quantity.`,
+        t("That is plenty"),
+        t("{ingredient} is already at maximum quantity.", { ingredient: ingredient.name }),
         "info",
       );
       return;
     }
     const stock = progress.inventory[ingredientId];
     if (!stock || stock.quantity <= 0) {
-      get().notify("Out of stock", `Buy more ${ingredient.name} in the market.`, "error", "cart");
+      get().notify(t("Out of stock"), t("Buy more {ingredient} in the market.", { ingredient: ingredient.name }), "error", "cart");
       playSfx("error");
       return;
     }
@@ -784,8 +828,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const slotId = activeSlotId(progress);
     if (!slotId) {
       get().notify(
-        "Pick a station first",
-        "Choose a waiting guest to start an order, then add ingredients.",
+        t("Pick a station first"),
+        t("Choose a waiting guest to start an order, then add ingredients."),
         "info",
         "station",
       );
@@ -851,8 +895,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       stats = { ...stats, waste: stats.waste + waste };
       if (waste > 0) {
         get().notify(
-          "Dish discarded",
-          `${waste} ingredients went to the compost bin.`,
+          t("Dish discarded"),
+          t("{count} ingredients went to the compost bin.", { count: waste }),
           "error",
           "trash",
         );
@@ -881,13 +925,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const slot = progress.slots.find((entry) => entry.id === slotId);
     if (!slot || slot.phase !== "assembling" || !slot.visitId) return;
     if (slot.ingredients.length === 0) {
-      get().notify("Empty pot", "Add at least one ingredient first.", "error", "pot");
+      get().notify(t("Empty pot"), t("Add at least one ingredient first."), "error", "pot");
       playSfx("error");
       return;
     }
     const customer = progress.customers.find((entry) => entry.id === slot.visitId);
     if (!customer || customer.state !== "waiting") {
-      get().notify("Too late", "That guest is no longer waiting.", "error", "clock");
+      get().notify(t("Too late"), t("That guest is no longer waiting."), "error", "clock");
       return;
     }
     const inventory = { ...progress.inventory };
@@ -895,8 +939,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const stock = inventory[item.ingredientId];
       if (!stock || stock.quantity < item.quantity) {
         get().notify(
-          "Not enough stock",
-          `There is not enough ${INGREDIENTS_BY_ID[item.ingredientId]?.name ?? "ingredient"}.`,
+          t("Not enough stock"),
+          t("There is not enough {ingredient}.", {
+            ingredient: INGREDIENTS_BY_ID[item.ingredientId]?.name ?? t("ingredient"),
+          }),
           "error",
           "cart",
         );
@@ -967,7 +1013,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (discovered.newlyDiscovered.length > 0) {
       get().enqueueToasts([
         makeToast(
-          "New flavor discovered",
+          t("New flavor discovered"),
           discovered.newlyDiscovered
             .map((id) => INGREDIENTS_BY_ID[id]?.name)
             .filter(Boolean)
@@ -988,7 +1034,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!slot || slot.phase !== "ready" || !slot.visitId) return;
     const customer = progress.customers.find((entry) => entry.id === slot.visitId);
     if (!customer || customer.state !== "waiting") {
-      get().notify("Nobody to serve", "That guest has already left.", "error");
+      get().notify(t("Nobody to serve"), t("That guest has already left."), "error");
       get().discardSlot(slotId);
       return;
     }
@@ -1223,8 +1269,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (evaluation.grade === "perfect") {
       resultToasts.push(
         makeToast(
-          `Perfect dish! +${reward.coins} coins`,
-          `${archetype.name} could not be happier.`,
+          t("Perfect dish! +{coins} coins", { coins: reward.coins }),
+          t("{name} could not be happier.", { name: archetype.name }),
           "reward",
           "star",
         ),
@@ -1232,8 +1278,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
     } else if (reward.coins > 0) {
       resultToasts.push(
         makeToast(
-          `Served ${archetype.name}`,
-          `${evaluation.score}/100 · +${reward.coins} coins`,
+          t("Served {name}", { name: archetype.name }),
+          t("{score}/100 · +{coins} coins", {
+            score: evaluation.score,
+            coins: reward.coins,
+          }),
           "success",
           "coin",
         ),
@@ -1241,8 +1290,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     } else {
       resultToasts.push(
         makeToast(
-          "Dish rejected",
-          `${archetype.name} could not eat it. No payment.`,
+          t("Dish rejected"),
+          t("{name} could not eat it. No payment.", { name: archetype.name }),
           "error",
           "close",
         ),
@@ -1255,10 +1304,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
         .join(", ");
       resultToasts.push(
         makeToast(
-          `Level ${updated.level}: ${levelTitle(updated.level)}`,
+          t("Level {level}: {title}", {
+            level: updated.level,
+            title: levelTitle(updated.level),
+          }),
           unlockedNames
-            ? `New ingredients unlocked: ${unlockedNames}`
-            : "The neighborhood is starting to notice.",
+            ? t("New ingredients unlocked: {names}", { names: unlockedNames })
+            : t("The neighborhood is starting to notice."),
           "achievement",
           "star",
         ),
@@ -1269,8 +1321,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     ) {
       resultToasts.push(
         makeToast(
-          "A new star!",
-          `Your restaurant now has ${starsForReputation(newRep)} stars.`,
+          t("A new star!"),
+          t("Your restaurant now has {stars} stars.", {
+            stars: starsForReputation(newRep),
+          }),
           "achievement",
           "star",
         ),
@@ -1281,7 +1335,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       if (achievement) {
         resultToasts.push(
           makeToast(
-            `Achievement: ${achievement.name}`,
+            t("Achievement: {name}", { name: achievement.name }),
             achievement.description,
             "achievement",
             achievement.icon,
@@ -1314,8 +1368,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!ingredient) return false;
     if (ingredient.unlockLevel > progress.level) {
       get().notify(
-        "Locked ingredient",
-        `Reach level ${ingredient.unlockLevel} to stock this.`,
+        t("Locked ingredient"),
+        t("Reach level {level} to stock this.", { level: ingredient.unlockLevel }),
         "error",
       );
       return false;
@@ -1326,7 +1380,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       freshness: 100,
     };
     if (existing.quantity >= cap) {
-      get().notify("Pantry full", `${ingredient.name} is already fully stocked.`, "info");
+      get().notify(t("Pantry full"), t("{ingredient} is already fully stocked.", { ingredient: ingredient.name }), "info");
       return false;
     }
     const actualQuantity = Math.min(
@@ -1340,8 +1394,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     );
     if (progress.coins < cost) {
       get().notify(
-        "Not enough coins",
-        `You need ${cost} coins for that purchase.`,
+        t("Not enough coins"),
+        t("You need {cost} coins for that purchase.", { cost }),
         "error",
         "coin",
       );
@@ -1373,8 +1427,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
     playSfx("coin");
     get().notify(
-      "Pantry restocked",
-      `${actualQuantity}× ${ingredient.name} for ${cost} coins.`,
+      t("Pantry restocked"),
+      t("{quantity}× {ingredient} for {cost} coins.", {
+        quantity: actualQuantity,
+        ingredient: ingredient.name,
+        cost,
+      }),
       "success",
       "cart",
     );
@@ -1389,13 +1447,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!upgrade) return;
     const current = progress.upgrades[upgradeId] ?? 0;
     if (current >= upgrade.maxLevel) {
-      get().notify("Fully upgraded", `${upgrade.name} is already at max level.`, "info");
+      get().notify(t("Fully upgraded"), t("{upgrade} is already at max level.", { upgrade: upgrade.name }), "info");
       return;
     }
     if (progress.level < upgrade.prerequisiteLevel) {
       get().notify(
-        "Not available yet",
-        `Reach restaurant level ${upgrade.prerequisiteLevel} to buy this.`,
+        t("Not available yet"),
+        t("Reach restaurant level {level} to buy this.", { level: upgrade.prerequisiteLevel }),
         "error",
       );
       return;
@@ -1403,8 +1461,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const cost = upgradeCost(upgrade, current);
     if (progress.coins < cost) {
       get().notify(
-        "Not enough coins",
-        `${upgrade.name} costs ${cost} coins.`,
+        t("Not enough coins"),
+        t("{upgrade} costs {cost} coins.", { upgrade: upgrade.name, cost }),
         "error",
         "coin",
       );
@@ -1423,7 +1481,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ progress: updated });
     playSfx("upgrade");
     get().notify(
-      `${upgrade.name} upgraded`,
+      t("{upgrade} upgraded", { upgrade: upgrade.name }),
       upgrade.effectText,
       "reward",
       upgrade.icon,
@@ -1437,21 +1495,27 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const employee = EMPLOYEE_BY_ID[employeeId];
     if (!employee) return;
     if (progress.employees[employeeId]) {
-      get().notify("Already hired", `${employee.name} is already on your team.`, "info");
+      get().notify(t("Already hired"), t("{employee} is already on your team.", { employee: employee.name }), "info");
       return;
     }
     if (progress.level < employee.prerequisiteLevel) {
       get().notify(
-        "Not available yet",
-        `Reach restaurant level ${employee.prerequisiteLevel} to hire a ${employee.role}.`,
+        t("Not available yet"),
+        t("Reach restaurant level {level} to hire a {role}.", {
+          level: employee.prerequisiteLevel,
+          role: employee.role,
+        }),
         "error",
       );
       return;
     }
     if (progress.coins < employee.hireCost) {
       get().notify(
-        "Not enough coins",
-        `${employee.name} asks for ${employee.hireCost} coins up front.`,
+        t("Not enough coins"),
+        t("{employee} asks for {cost} coins up front.", {
+          employee: employee.name,
+          cost: employee.hireCost,
+        }),
         "error",
         "coin",
       );
@@ -1471,7 +1535,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
     playSfx("upgrade");
     get().notify(
-      `${employee.name} joined the team`,
+      t("{employee} joined the team", { employee: employee.name }),
       employee.ability,
       "reward",
       "people",
@@ -1486,14 +1550,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const state = progress.employees[employeeId];
     if (!employee || !state) return;
     if (state.level >= employee.maxLevel) {
-      get().notify("Fully trained", `${employee.name} has mastered their role.`, "info");
+      get().notify(t("Fully trained"), t("{employee} has mastered their role.", { employee: employee.name }), "info");
       return;
     }
     const cost = employeeTrainingCost(employee, state.level);
     if (progress.coins < cost) {
       get().notify(
-        "Not enough coins",
-        `Training ${employee.name} costs ${cost} coins.`,
+        t("Not enough coins"),
+        t("Training {employee} costs {cost} coins.", { employee: employee.name, cost }),
         "error",
         "coin",
       );
@@ -1513,8 +1577,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
     playSfx("upgrade");
     get().notify(
-      `${employee.name} trained`,
-      `Now level ${state.level + 1}. ${employee.ability}`,
+      t("{employee} trained", { employee: employee.name }),
+      t("Now level {level}. {ability}", {
+        level: state.level + 1,
+        ability: employee.ability,
+      }),
       "success",
       "people",
     );
@@ -1575,7 +1642,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       daily,
       reputationBefore: reputation - daily.reputationChange,
       reputationAfter: reputation,
-      eventTitle: progress.event?.title ?? "Ordinary Service",
+      eventTitle: progress.event?.title ?? t("Ordinary Service"),
       stars: starsForDay(avgSatisfaction, reputation),
     });
 
@@ -1614,7 +1681,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         if (achievement) {
           toasts.push(
             makeToast(
-              `Achievement: ${achievement.name}`,
+              t("Achievement: {name}", { name: achievement.name }),
               achievement.description,
               "achievement",
               achievement.icon,
@@ -1627,8 +1694,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (unserved.length > 0) {
       toasts.push(
         makeToast(
-          "Guests turned away",
-          `${unserved.length} waiting guests were not served before closing.`,
+          t("Guests turned away"),
+          t("{count} waiting guests were not served before closing.", {
+            count: unserved.length,
+          }),
           "error",
           "clock",
         ),
@@ -1665,10 +1734,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const toasts: Toast[] = [];
     toasts.push(
       makeToast(
-        `Day ${next.day} begins`,
+        t("Day {day} begins", { day: next.day }),
         next.event
-          ? next.event.title
-          : "The kitchen is warm and the door is open.",
+          ? t(next.event.title)
+          : t("The kitchen is warm and the door is open."),
         "info",
         next.event?.icon ?? "sun",
       ),
@@ -1678,7 +1747,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       if (achievement) {
         toasts.push(
           makeToast(
-            `Achievement: ${achievement.name}`,
+            t("Achievement: {name}", { name: achievement.name }),
             achievement.description,
             "achievement",
             achievement.icon,

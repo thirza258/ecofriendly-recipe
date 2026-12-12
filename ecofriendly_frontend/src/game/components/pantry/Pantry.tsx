@@ -17,6 +17,7 @@ import { PixelIcon } from "../../sprites/icons";
 import { CustomerSprite } from "../../sprites/sprites";
 import { MarketModal } from "./MarketModal";
 import { IngredientDetailModal } from "./IngredientDetailModal";
+import { t } from "../../i18n";
 
 type SortMode = "default" | "name" | "flavor" | "stock" | "price" | "freshness";
 
@@ -108,24 +109,27 @@ export function Pantry() {
   ).length;
 
   return (
-    <section className="pane h-full" aria-label="Pantry">
+    <section className="pane h-full" aria-label={t("Pantry")}>
       <header className="pane-header">
         <span className="text-sage-400">
           <PixelIcon name="pantry" size={13} />
         </span>
-        <h2 className="pane-title">Pantry</h2>
+        <h2 className="pane-title">{t("Pantry")}</h2>
         <span className="ml-auto flex items-center gap-2 text-[0.58rem] text-cream-300/50">
           <span>
-            {stocked} stocked · {items.length} shown
+            {t("{stocked} stocked · {shown} shown", {
+              stocked,
+              shown: items.length,
+            })}
           </span>
           <button
             type="button"
             onClick={() => setMarketOpen(true)}
             className="pixel-btn pixel-btn-ghost pixel-btn-xs"
-            title="Buy ingredients at the morning market"
+            title={t("Buy ingredients at the morning market")}
           >
             <PixelIcon name="cart" size={9} />
-            Market
+            {t("Market")}
           </button>
         </span>
       </header>
@@ -145,9 +149,9 @@ export function Pantry() {
               />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[0.62rem] font-bold text-cream-100">
-                  Adding to {activeArchetype.name}'s pot
+                  {t("Adding to {name}'s pot", { name: activeArchetype.name })}
                   <span className="ml-1 font-normal text-cream-300/40">
-                    · station {(activeSlot?.index ?? 0) + 1}
+                    {t("· station")} {(activeSlot?.index ?? 0) + 1}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1">
@@ -164,7 +168,7 @@ export function Pantry() {
                 </div>
               </div>
               <span className="hidden text-[0.5rem] text-cream-300/35 sm:inline">
-                tap + to add
+                {t("tap + to add")}
               </span>
             </>
           ) : (
@@ -173,7 +177,7 @@ export function Pantry() {
                 <PixelIcon name="pot" size={12} />
               </span>
               <span className="text-[0.58rem] leading-tight text-cream-300/45">
-                Select a waiting guest and take their order to open a pot.
+                {t("Select a waiting guest and take their order to open a pot.")}
               </span>
             </>
           )}
@@ -186,17 +190,17 @@ export function Pantry() {
             </span>
             <input
               className="pixel-input h-7 min-h-0 pl-6 text-[0.7rem]"
-              placeholder="Search ingredients or flavors…"
+              placeholder={t("Search ingredients or flavors…")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              aria-label="Search pantry"
+              aria-label={t("Search pantry")}
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 text-cream-300/35 hover:text-cream-100"
-                aria-label="Clear search"
+                aria-label={t("Clear search")}
               >
                 <PixelIcon name="close" size={8} />
               </button>
@@ -206,11 +210,11 @@ export function Pantry() {
             value={sort}
             onChange={(event) => setSort(event.target.value as SortMode)}
             className="pixel-select h-7 min-h-0 max-w-[7.5rem] text-[0.64rem]"
-            aria-label="Sort pantry"
+            aria-label={t("Sort pantry")}
           >
             {(Object.keys(SORT_LABELS) as SortMode[]).map((mode) => (
               <option key={mode} value={mode}>
-                {SORT_LABELS[mode]}
+                {t(SORT_LABELS[mode])}
               </option>
             ))}
           </select>
@@ -224,7 +228,7 @@ export function Pantry() {
               category === "all" ? "pixel-chip-active" : ""
             }`}
           >
-            All
+            {t("All")}
           </button>
           {CATEGORIES.map((entry) => (
             <button
@@ -301,33 +305,33 @@ export function Pantry() {
                   title={`${ingredient.name}: ${flavors
                     .slice(0, 3)
                     .map((flavor) => `${FLAVORS[flavor].label} ${ingredient.flavors[flavor]}`)
-                    .join(", ")}${reserved > 0 ? ` · ${reserved} reserved` : ""}`}
+                    .join(", ")}${reserved > 0 ? t(" · {count} reserved", { count: reserved }) : ""}`}
                 >
                   <div className="flex items-start justify-between gap-1">
                     <div className="flex flex-col gap-0.5">
                       {seasonal && (
                         <span
                           className="inline-flex items-center gap-0.5 border border-ember-400/25 bg-ember-400/10 px-0.5 text-[0.42rem] text-ember-300"
-                          title="In season: +8% dish value"
+                          title={t("In season: +8% dish value")}
                         >
                           <PixelIcon name="leaf" size={5} />
-                          season
+                          {t("season")}
                         </span>
                       )}
                       {match && (
                         <span
                           className="inline-flex items-center gap-0.5 text-[0.42rem] text-ember-300"
-                          title="Contains a flavor this guest is craving"
+                          title={t("Contains a flavor this guest is craving")}
                         >
                           <PixelIcon name="sparkle" size={6} />
-                          craving
+                          {t("craving")}
                         </span>
                       )}
                     </div>
                     <span
                       className="ml-auto h-1.5 w-1.5 flex-none border border-black/30"
                       style={{ background: fresh.color }}
-                      title={`Freshness: ${fresh.label}`}
+                      title={t("Freshness: {label}", { label: fresh.label })}
                     />
                   </div>
 
@@ -343,7 +347,7 @@ export function Pantry() {
                           ? "border-tomato-500/50 bg-[#3a1d21] text-tomato-400"
                           : "border-black/40 bg-[#2a1c36] text-cream-100"
                       }`}
-                      title={`${available} available, ${reserved} reserved`}
+                      title={t("{available} available, {reserved} reserved", { available, reserved })}
                     >
                       {available}
                     </span>
@@ -374,7 +378,7 @@ export function Pantry() {
                       }}
                       className="text-[0.45rem] text-cream-300/35 hover:text-cream-200/70"
                     >
-                      details
+                      {t("details")}
                     </button>
                     <button
                       type="button"
@@ -386,12 +390,14 @@ export function Pantry() {
                       className="flex h-4.5 w-5 items-center justify-center border border-black/50 bg-ember-500/90 text-[#2a1a0d] shadow-[0_1px_0_rgba(0,0,0,0.35)] transition hover:bg-ember-400 disabled:cursor-not-allowed disabled:opacity-30"
                       title={
                         !activeSlot
-                          ? "Take an order first"
+                          ? t("Take an order first")
                           : available <= 0
-                            ? "No stock available"
-                            : `Add ${ingredient.name} to the active pot`
+                            ? t("No stock available")
+                            : t("Add {ingredient} to the active pot", {
+                                ingredient: ingredient.name,
+                              })
                       }
-                      aria-label={`Add ${ingredient.name} to the active pot`}
+                      aria-label={t("Add {ingredient} to the active pot", { ingredient: ingredient.name })}
                     >
                       <PixelIcon name="plus" size={8} />
                     </button>
@@ -404,7 +410,7 @@ export function Pantry() {
             <div className="pixel-panel-inset mt-1 flex flex-col items-center justify-center gap-1 p-6 text-center">
               <PixelIcon name="pantry" size={24} className="text-cream-300/20" />
               <div className="text-[0.72rem] font-bold text-cream-300/45">
-                No ingredients match.
+                {t("No ingredients match.")}
               </div>
               <button
                 type="button"
@@ -414,7 +420,7 @@ export function Pantry() {
                 }}
                 className="pixel-btn pixel-btn-ghost pixel-btn-xs mt-1"
               >
-                Clear filters
+                {t("Clear filters")}
               </button>
             </div>
           )}
@@ -422,7 +428,7 @@ export function Pantry() {
 
         <div className="flex flex-none items-center gap-1 border-t border-black/40 px-2 py-1 text-[0.48rem] text-cream-300/30">
           <PixelIcon name="leaf" size={7} />
-          Freshness affects dish quality. Seasonal ingredients earn a small bonus.
+          {t("Freshness affects dish quality. Seasonal ingredients earn a small bonus.")}
         </div>
       </div>
 

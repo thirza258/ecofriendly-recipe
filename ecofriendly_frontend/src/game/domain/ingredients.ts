@@ -5,6 +5,7 @@ import type {
   IngredientStock,
 } from "./types";
 import { emptyFlavorVector } from "./flavors";
+import { localizeRecord, t } from "../i18n";
 
 function fv(partial: Partial<FlavorVector>): FlavorVector {
   return { ...emptyFlavorVector(), ...partial };
@@ -17,7 +18,7 @@ export interface CategoryDefinition {
   color: string;
 }
 
-export const CATEGORIES: CategoryDefinition[] = [
+const CATEGORY_DATA: CategoryDefinition[] = [
   { key: "seafood", label: "Seafood", icon: "fish", color: "#7ec8d8" },
   { key: "meat", label: "Meat", icon: "steak", color: "#d97b6c" },
   { key: "vegetables", label: "Veggies", icon: "tomato", color: "#8fbf7f" },
@@ -30,7 +31,11 @@ export const CATEGORIES: CategoryDefinition[] = [
   { key: "grains", label: "Grains", icon: "grain", color: "#d9c29a" },
 ];
 
-export const INGREDIENTS: Ingredient[] = [
+export const CATEGORIES: CategoryDefinition[] = CATEGORY_DATA.map((category) =>
+  localizeRecord(category, ["label"]),
+);
+
+const INGREDIENT_DATA: Ingredient[] = [
   {
     id: "fish",
     name: "Ocean Fish",
@@ -622,6 +627,10 @@ export const INGREDIENTS: Ingredient[] = [
   },
 ];
 
+export const INGREDIENTS: Ingredient[] = INGREDIENT_DATA.map((ingredient) =>
+  localizeRecord(ingredient, ["name", "description", "note"]),
+);
+
 export const INGREDIENTS_BY_ID: Record<string, Ingredient> = Object.fromEntries(
   INGREDIENTS.map((ingredient) => [ingredient.id, ingredient]),
 );
@@ -713,12 +722,12 @@ export function freshnessLabel(freshness: number): {
   color: string;
   tier: "fresh" | "good" | "okay" | "tired";
 } {
-  if (freshness >= 90) return { label: "Fresh", color: "#8fbf7f", tier: "fresh" };
-  if (freshness >= 70) return { label: "Good", color: "#ffc857", tier: "good" };
-  if (freshness >= 45) return { label: "Okay", color: "#f28b50", tier: "okay" };
-  return { label: "Tired", color: "#e4574f", tier: "tired" };
+  if (freshness >= 90) return { label: t("Fresh"), color: "#8fbf7f", tier: "fresh" };
+  if (freshness >= 70) return { label: t("Good"), color: "#ffc857", tier: "good" };
+  if (freshness >= 45) return { label: t("Okay"), color: "#f28b50", tier: "okay" };
+  return { label: t("Tired"), color: "#e4574f", tier: "tired" };
 }
 
 export function rarityLabel(rarity: 1 | 2 | 3): string {
-  return rarity === 3 ? "Rare" : rarity === 2 ? "Uncommon" : "Common";
+  return t(rarity === 3 ? "Rare" : rarity === 2 ? "Uncommon" : "Common");
 }

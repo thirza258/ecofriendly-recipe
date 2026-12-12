@@ -20,19 +20,20 @@ import {
   MatchBadge,
   TargetFlavorChips,
 } from "../ui/FlavorUI";
+import { t } from "../../i18n";
 
 function StatusPill({ slot }: { slot: CookingSlot }) {
   if (!slot.visitId) {
     return (
       <span className="border border-white/10 bg-black/20 px-1.5 py-0.5 text-[0.52rem] uppercase tracking-wide text-cream-300/40">
-        Open
+        {t("Open")}
       </span>
     );
   }
   const map = {
-    assembling: { label: "Prepping", color: "#ddc597", bg: "rgba(221,197,151,0.1)" },
-    cooking: { label: "Cooking", color: "#ffc857", bg: "rgba(255,200,87,0.12)" },
-    ready: { label: "Ready", color: "#8fbf7f", bg: "rgba(143,191,127,0.15)" },
+    assembling: { label: t("Prepping"), color: "#ddc597", bg: "rgba(221,197,151,0.1)" },
+    cooking: { label: t("Cooking"), color: "#ffc857", bg: "rgba(255,200,87,0.12)" },
+    ready: { label: t("Ready"), color: "#8fbf7f", bg: "rgba(143,191,127,0.15)" },
   }[slot.phase];
   return (
     <span
@@ -72,7 +73,7 @@ function WaitingGuestButton({
         takeOrder(customer.id, slotId);
       }}
       className="group flex min-w-0 items-center gap-1 border border-white/10 bg-white/[0.035] px-1.5 py-1 text-left transition hover:border-ember-400/40 hover:bg-ember-400/10"
-      title={`Take ${archetype.name}'s order: ${customer.riddle.text}`}
+      title={t("Take {name}'s order: {riddle}", { name: archetype.name, riddle: customer.riddle.text })}
     >
       <CustomerSprite variant={archetype.sprite} size={18} alt={archetype.name} />
       <span className="min-w-0 flex-1">
@@ -80,7 +81,7 @@ function WaitingGuestButton({
           {archetype.name}
         </span>
         <span className="block truncate text-[0.5rem] leading-tight text-cream-300/45">
-          {Math.ceil(customer.patience)}s left
+          {t("{seconds}s left", { seconds: Math.ceil(customer.patience) })}
         </span>
       </span>
       <PixelIcon
@@ -108,7 +109,7 @@ function EmptyStation({
     >
       <div className="flex items-center gap-1.5">
         <span className="border border-white/10 bg-black/20 px-1 py-0.5 font-arcade text-[0.43rem] text-cream-300/45">
-          ST {slot.index + 1}
+          {t("ST")} {slot.index + 1}
         </span>
         <StatusPill slot={slot} />
         <span className="ml-auto text-[0.58rem] text-cream-300/30">
@@ -118,17 +119,17 @@ function EmptyStation({
       <div className="my-2 flex flex-1 flex-col items-center justify-center border-2 border-dashed border-white/10 bg-black/10 px-2 py-3 text-center">
         <PixelIcon name="pot" size={22} className="text-cream-300/20" />
         <div className="mt-1 text-[0.7rem] font-bold text-cream-200/50">
-          Empty station
+          {t("Empty station")}
         </div>
         <div className="mt-0.5 max-w-[12rem] text-[0.57rem] leading-snug text-cream-300/35">
           {waiting.length > 0
-            ? "Pick a waiting guest to start a dish."
-            : "Guests will appear here when they are ready to order."}
+            ? t("Pick a waiting guest to start a dish.")
+            : t("Guests will appear here when they are ready to order.")}
         </div>
       </div>
       {waiting.length > 0 ? (
         <div className="space-y-1">
-          <div className="micro-label text-cream-300/40">Take an order</div>
+          <div className="micro-label text-cream-300/40">{t("Take an order")}</div>
           <div className="grid grid-cols-2 gap-1">
             {waiting.slice(0, 4).map((customer) => (
               <WaitingGuestButton
@@ -140,13 +141,13 @@ function EmptyStation({
           </div>
           {waiting.length > 4 && (
             <div className="text-right text-[0.52rem] text-cream-300/35">
-              +{waiting.length - 4} more in the dining room
+              {t("+{count} more in the dining room", { count: waiting.length - 4 })}
             </div>
           )}
         </div>
       ) : (
         <div className="text-center text-[0.55rem] text-cream-300/30">
-          Nothing on the pass yet.
+          {t("Nothing on the pass yet.")}
         </div>
       )}
     </div>
@@ -247,13 +248,18 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
       }}
       onClick={() => selectSlot(slot.id)}
       role="group"
-      aria-label={`Cooking station ${slot.index + 1}${
-        archetype ? ` for ${archetype.name}` : ""
-      }`}
+      aria-label={
+        archetype
+          ? t("Cooking station {number} for {name}", {
+              number: slot.index + 1,
+              name: archetype.name,
+            })
+          : t("Cooking station {number}", { number: slot.index + 1 })
+      }
     >
       <div className="flex items-start gap-1.5">
         <span className="mt-0.5 border border-white/10 bg-black/20 px-1 py-0.5 font-arcade text-[0.43rem] text-cream-300/45">
-          ST {slot.index + 1}
+          {t("ST")} {slot.index + 1}
         </span>
         {archetype && (
           <>
@@ -280,8 +286,8 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
                 discard(slot.id);
               }}
               className="text-cream-300/35 hover:text-tomato-400"
-              title="Clear this station"
-              aria-label="Clear this station"
+              title={t("Clear this station")}
+              aria-label={t("Clear this station")}
             >
               <PixelIcon name="close" size={9} />
             </button>
@@ -293,7 +299,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
         <div className="mt-1 flex flex-wrap items-center gap-1">
           <TargetFlavorChips target={customer.target} limit={3} size={8} />
           <span className="text-[0.5rem] text-cream-300/35">
-            {Math.ceil(customer.patience)}s
+            {t("{seconds}s", { seconds: Math.ceil(customer.patience) })}
           </span>
         </div>
       )}
@@ -318,9 +324,9 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
               />
             </div>
             <div>
-              <div className="font-arcade text-[0.52rem] text-sage-300">READY TO SERVE</div>
+              <div className="font-arcade text-[0.52rem] text-sage-300">{t("READY TO SERVE")}</div>
               <div className="text-[0.62rem] text-cream-200/65">
-                Quality {Math.round((quality ?? 0) * 100)}%
+                {t("Quality")} {Math.round((quality ?? 0) * 100)}%
               </div>
             </div>
           </div>
@@ -350,14 +356,14 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
               </span>
             </div>
             <div className="mt-0.5 text-center text-[0.52rem] text-cream-300/40">
-              {timeLeft}s on the flame
+              {t("{seconds}s on the flame", { seconds: timeLeft })}
             </div>
           </div>
         ) : slot.ingredients.length === 0 ? (
           <div className="py-2 text-center">
             <PixelIcon name="pot" size={25} className="mx-auto text-cream-300/20" />
             <div className="mt-1 text-[0.6rem] text-cream-300/35">
-              Drag ingredients into this station
+              {t("Drag ingredients into this station")}
             </div>
           </div>
         ) : (
@@ -405,7 +411,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
                             decrease(slot.id, ingredient.id);
                           }}
                           className="flex h-4 w-4 items-center justify-center border border-white/10 bg-black/25 text-cream-200/70 hover:border-ember-400/40 hover:text-ember-300"
-                          aria-label={`Use less ${ingredient.name}`}
+                          aria-label={t("Use less {ingredient}", { ingredient: ingredient.name })}
                         >
                           <PixelIcon name="minus" size={7} />
                         </button>
@@ -419,7 +425,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
                             increase(slot.id, ingredient.id);
                           }}
                           className="flex h-4 w-4 items-center justify-center border border-white/10 bg-black/25 text-cream-200/70 hover:border-ember-400/40 hover:text-ember-300"
-                          aria-label={`Use more ${ingredient.name}`}
+                          aria-label={t("Use more {ingredient}", { ingredient: ingredient.name })}
                         >
                           <PixelIcon name="plus" size={7} />
                         </button>
@@ -430,7 +436,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
                             remove(slot.id, ingredient.id);
                           }}
                           className="ml-0.5 text-cream-300/30 hover:text-tomato-400"
-                          aria-label={`Remove ${ingredient.name}`}
+                          aria-label={t("Remove {ingredient}", { ingredient: ingredient.name })}
                         >
                           <PixelIcon name="close" size={7} />
                         </button>
@@ -451,7 +457,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
               <MatchBadge score={match} />
               {quality !== null && (
                 <span className="text-[0.5rem] text-cream-300/40">
-                  quality {Math.round(quality * 100)}%
+                  {t("quality")} {Math.round(quality * 100)}%
                 </span>
               )}
             </div>
@@ -503,12 +509,12 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
               className="pixel-btn pixel-btn-primary pixel-btn-sm flex-1"
               title={
                 slot.ingredients.length === 0
-                  ? "Add ingredients first"
-                  : `Estimated ${durationEstimate.toFixed(0)}s`
+                  ? t("Add ingredients first")
+                  : t("Estimated {seconds}s", { seconds: durationEstimate.toFixed(0) })
               }
             >
               <PixelIcon name="flame" size={9} />
-              Cook
+              {t("Cook")}
             </button>
             <button
               type="button"
@@ -517,9 +523,9 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
                 discard(slot.id);
               }}
               className="pixel-btn pixel-btn-ghost pixel-btn-sm px-2"
-              title="Clear ingredients"
+              title={t("Clear ingredients")}
             >
-              Clear
+              {t("Clear")}
             </button>
           </>
         )}
@@ -528,10 +534,10 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
             type="button"
             disabled
             className="pixel-btn pixel-btn-sm flex-1"
-            title="Wait for the dish to finish"
+            title={t("Wait for the dish to finish")}
           >
             <PixelIcon name="flame" size={9} />
-            Cooking… {progressPercent}%
+            {t("Cooking…")} {progressPercent}%
           </button>
         )}
         {slot.phase === "ready" && (
@@ -544,19 +550,19 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
             className="pixel-btn pixel-btn-success pixel-btn-sm flex-1"
           >
             <PixelIcon name="bell" size={9} />
-            Serve to {archetype?.name ?? "guest"}
+            {t("Serve to {name}", { name: archetype?.name ?? t("guest") })}
           </button>
         )}
       </div>
 
       {focus.length > 0 && canEdit && (
         <div className="mt-0.5 text-[0.46rem] text-cream-300/25">
-          Target bands are drawn on the flavor meters.
+          {t("Target bands are drawn on the flavor meters.")}
         </div>
       )}
       {cooked && slot.ingredients.length === 0 && (
         <div className="mt-1 text-[0.55rem] text-cream-300/35">
-          This station is waiting for a dish.
+          {t("This station is waiting for a dish.")}
         </div>
       )}
     </div>
@@ -570,18 +576,18 @@ export function CookingStation() {
   const ready = progress.slots.filter((slot) => slot.phase === "ready").length;
 
   return (
-    <section className="pane h-full" aria-label="Cooking station">
+    <section className="pane h-full" aria-label={t("Cooking station")}>
       <header className="pane-header">
         <span className="text-ember-400">
           <PixelIcon name="station" size={13} />
         </span>
-        <h2 className="pane-title">Cooking Station</h2>
+        <h2 className="pane-title">{t("Cooking Station")}</h2>
         <span className="ml-auto flex items-center gap-2 text-[0.58rem] text-cream-300/50">
-          <span>{active}/{stationCount(progress)} stations</span>
+          <span>{t("{active}/{total} stations", { active, total: stationCount(progress) })}</span>
           {ready > 0 && (
             <span className="anim-pulse-soft inline-flex items-center gap-1 text-sage-300">
               <PixelIcon name="bell" size={8} />
-              {ready} ready
+              {t("{count} ready", { count: ready })}
             </span>
           )}
         </span>
@@ -597,7 +603,7 @@ export function CookingStation() {
         </div>
         <div className="mt-1.5 flex items-center justify-center gap-1 text-[0.52rem] text-cream-300/30">
           <PixelIcon name="eye" size={8} />
-          Drag ingredients from the pantry, or tap + to add them to the active station.
+          {t("Drag ingredients from the pantry, or tap + to add them to the active station.")}
         </div>
       </div>
     </section>

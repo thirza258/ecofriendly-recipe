@@ -14,6 +14,7 @@ import {
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import { seatCapacity } from "../../domain/upgrades";
 import { ConfirmDialog } from "../ui/Modal";
+import { t } from "../../i18n";
 
 function SaveDot() {
   const status = useGameStore((state) => state.saveStatus);
@@ -26,12 +27,12 @@ function SaveDot() {
   };
   const label =
     status.state === "saved"
-      ? "Saved just now"
+      ? t("Saved just now")
       : status.state === "saving"
-        ? "Saving…"
+        ? t("Saving…")
         : status.state === "error"
-          ? "Save error"
-          : "Save game";
+          ? t("Save error")
+          : t("Save game");
   return (
     <button
       type="button"
@@ -43,7 +44,11 @@ function SaveDot() {
       <span className={`h-1.5 w-1.5 ${colors[status.state]}`} />
       <PixelIcon name="save" size={10} className="hidden sm:block" />
       <span className="hidden xl:inline">
-        {status.state === "saved" ? "Saved" : status.state === "error" ? "Save!" : "Save"}
+        {status.state === "saved"
+          ? t("Saved")
+          : status.state === "error"
+            ? t("Save!")
+            : t("Save")}
       </span>
     </button>
   );
@@ -85,12 +90,16 @@ export function TopBar() {
 
   const confirmMessage = [
     waitingCount > 0
-      ? `${waitingCount} waiting ${waitingCount === 1 ? "guest" : "guests"} will leave unserved (−4 reputation each).`
+      ? t("{count} waiting guests will leave unserved (−4 reputation each).", {
+          count: waitingCount,
+        })
       : null,
     activeCooks > 0
-      ? `${activeCooks} active ${activeCooks === 1 ? "dish" : "dishes"} will be discarded and counted as waste.`
+      ? t("{count} active dishes will be discarded and counted as waste.", {
+          count: activeCooks,
+        })
       : null,
-    "You will see the daily report before the next day begins.",
+    t("You will see the daily report before the next day begins."),
   ]
     .filter(Boolean)
     .join(" ");
@@ -116,7 +125,7 @@ export function TopBar() {
           <div className="ml-0.5 flex flex-none items-center gap-1.5 border-l border-white/10 pl-1.5 sm:ml-1 sm:gap-2 sm:pl-2.5">
             <div>
               <div className="font-arcade text-[0.42rem] text-cream-300/55">
-                DAY {formatDay(progress.day)}
+                {t("DAY")} {formatDay(progress.day)}
               </div>
               <div className="flex items-center gap-1 text-[0.8rem] font-bold leading-tight text-cream-100">
                 <PixelIcon
@@ -146,18 +155,18 @@ export function TopBar() {
                 color: event.accent,
                 borderRadius: 2,
               }}
-              title={`${event.title}: ${event.hint}`}
+              title={`${t(event.title)}: ${t(event.hint)}`}
             >
               <PixelIcon name={event.icon} size={10} />
-              <span className="truncate text-[0.66rem] font-bold">{event.title}</span>
+              <span className="truncate text-[0.66rem] font-bold">{t(event.title)}</span>
             </div>
           )}
 
           <div className="ml-auto flex flex-none items-center gap-1 sm:gap-1.5">
             <div
               className="flex items-center gap-1 border border-ember-400/25 bg-black/25 px-1.5 py-1 sm:px-2"
-              title={`${progress.coins} coins`}
-              aria-label={`${progress.coins} coins`}
+              title={t("{count} coins", { count: progress.coins })}
+              aria-label={t("{count} coins", { count: progress.coins })}
             >
               <PixelIcon name="coin" size={11} className="text-ember-400" />
               <span className="min-w-[2rem] text-right text-[0.8rem] font-bold leading-none text-ember-300">
@@ -174,9 +183,12 @@ export function TopBar() {
 
             <div
               className="hidden h-8 w-8 flex-col items-center justify-center border border-plum-400/30 bg-plum-400/10 md:flex"
-              title={`Level ${progress.level} · ${progress.reputation} reputation`}
+              title={t("Level {level} · {reputation} reputation", {
+                level: progress.level,
+                reputation: progress.reputation,
+              })}
             >
-              <span className="font-arcade text-[0.48rem] text-plum-300">L{progress.level}</span>
+              <span className="font-arcade text-[0.48rem] text-plum-300">{t("Lv")}{progress.level}</span>
               <div className="mt-0.5 h-0.5 w-4 bg-black/40">
                 <div
                   className="h-full bg-plum-400"
@@ -189,8 +201,8 @@ export function TopBar() {
               type="button"
               onClick={cycleSpeed}
               className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5 font-arcade text-[0.48rem] text-cream-200"
-              title="Change game speed"
-              aria-label={`Game speed ${speed} times. Click to change.`}
+              title={t("Change game speed")}
+              aria-label={t("Game speed {speed} times. Click to change.", { speed })}
             >
               {speed}×
             </button>
@@ -201,8 +213,8 @@ export function TopBar() {
               type="button"
               onClick={() => setPaused(true)}
               className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5"
-              title="Pause and open menu"
-              aria-label="Pause game"
+              title={t("Pause and open menu")}
+              aria-label={t("Pause game")}
             >
               <PixelIcon name="pause" size={11} />
             </button>
@@ -213,12 +225,12 @@ export function TopBar() {
               className="pixel-btn pixel-btn-sm border-black/60 bg-[#3b2a4d] px-1.5 text-[0.68rem] hover:bg-[#49355e]"
               title={
                 waitingCount > 0
-                  ? `${waitingCount} ${waitingCount === 1 ? "guest" : "guests"} still waiting`
-                  : "Close the restaurant for today"
+                  ? t("{count} guests still waiting", { count: waitingCount })
+                  : t("Close the restaurant for today")
               }
             >
               <PixelIcon name="moon" size={10} />
-              <span className="hidden md:inline">Close Day</span>
+              <span className="hidden md:inline">{t("Close Day")}</span>
             </button>
           </div>
         </div>
@@ -226,28 +238,35 @@ export function TopBar() {
         <div className="flex items-center gap-3 border-t border-white/5 px-2 pb-1 pt-0.5 sm:px-3">
           <div className="flex items-center gap-1 text-[0.52rem] text-cream-300/40">
             <span className="h-1 w-1 bg-sage-400/80" />
-            {progress.customers.length}/{seatCapacity(progress)} seats
+            {t("{occupied}/{total} seats", {
+              occupied: progress.customers.length,
+              total: seatCapacity(progress),
+            })}
             {waitingCount > 0 && (
-              <span className="ml-1 text-ember-300/70">· {waitingCount} waiting</span>
+              <span className="ml-1 text-ember-300/70">
+                · {t("{count} waiting", { count: waitingCount })}
+              </span>
             )}
             {activeCooks > 0 && (
-              <span className="ml-1 text-tide-300/70">· {activeCooks} cooking</span>
+              <span className="ml-1 text-tide-300/70">
+                · {t("{count} cooking", { count: activeCooks })}
+              </span>
             )}
           </div>
           <div className="ml-auto hidden items-center gap-2 text-[0.52rem] text-cream-300/40 sm:flex">
             <span>★ {starInfo.stars}/5</span>
             <span className="text-cream-300/20">|</span>
-            <span>{progress.stats.served} dishes served</span>
+            <span>{t("{count} dishes served", { count: progress.stats.served })}</span>
           </div>
         </div>
       </header>
 
       <ConfirmDialog
         open={confirmClose}
-        title={`Close Day ${formatDay(progress.day)}?`}
+        title={t("Close Day {day}?", { day: formatDay(progress.day) })}
         message={confirmMessage}
-        confirmLabel="Close the Day"
-        cancelLabel="Keep Cooking"
+        confirmLabel={t("Close the Day")}
+        cancelLabel={t("Keep Cooking")}
         tone="primary"
         icon="moon"
         onCancel={() => setConfirmClose(false)}

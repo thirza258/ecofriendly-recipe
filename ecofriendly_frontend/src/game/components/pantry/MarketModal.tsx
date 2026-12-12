@@ -15,6 +15,7 @@ import { IngredientIcon } from "../../sprites/food";
 import { FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { t } from "../../i18n";
 
 function MarketRow({ ingredient }: { ingredient: Ingredient }) {
   const progress = useGameStore((state) => state.progress);
@@ -59,7 +60,7 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
           {seasonal && (
             <span className="inline-flex items-center gap-0.5 border border-ember-400/25 bg-ember-400/10 px-1 text-[0.48rem] text-ember-300">
               <PixelIcon name="leaf" size={6} />
-              in season
+              {t("in season")}
             </span>
           )}
         </div>
@@ -81,12 +82,12 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
           )}
           {locked ? (
             <span className="text-[0.52rem] text-cream-300/45">
-              Unlocks at restaurant level {ingredient.unlockLevel}
+              {t("Unlocks at restaurant level {level}", { level: ingredient.unlockLevel })}
             </span>
           ) : (
             <>
               <span className="text-[0.52rem] text-cream-300/40">
-                stock {quantity}/{cap}
+                {t("stock {quantity}/{cap}", { quantity, cap })}
               </span>
               <span
                 className="inline-flex items-center gap-0.5 text-[0.5rem]"
@@ -103,7 +104,7 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
         <div className="flex flex-none flex-col items-end gap-1">
           <div className="flex items-center gap-1 text-[0.68rem] font-bold text-ember-300">
             <PixelIcon name="coin" size={8} />
-            {price1} <span className="text-[0.48rem] font-normal text-cream-300/35">each</span>
+            {price1} <span className="text-[0.48rem] font-normal text-cream-300/35">{t("each")}</span>
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -111,7 +112,7 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
               disabled={full || progress.coins < price1}
               onClick={() => buy(ingredient.id, 1)}
               className="pixel-btn pixel-btn-sm px-1.5 py-0.5 text-[0.55rem]"
-              title={`Buy 1 for ${price1} coins`}
+              title={t("Buy 1 for {price} coins", { price: price1 })}
             >
               ×1
             </button>
@@ -120,7 +121,7 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
               disabled={full || progress.coins < price5}
               onClick={() => buy(ingredient.id, 5)}
               className="pixel-btn pixel-btn-sm px-1.5 py-0.5 text-[0.55rem]"
-              title={`Buy 5 for ${price5} coins`}
+              title={t("Buy 5 for {price} coins", { price: price5 })}
             >
               5 · {price5}
             </button>
@@ -129,7 +130,7 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
               disabled={full || progress.coins < price10}
               onClick={() => buy(ingredient.id, 10)}
               className="pixel-btn pixel-btn-sm px-1.5 py-0.5 text-[0.55rem]"
-              title={`Buy 10 for ${price10} coins`}
+              title={t("Buy 10 for {price} coins", { price: price10 })}
             >
               10 · {price10}
             </button>
@@ -175,8 +176,8 @@ export function MarketModal({
   return (
     <Modal
       open={open}
-      title="The Morning Market"
-      subtitle="Fresh stock, fair prices, and a few rare finds when your kitchen is ready."
+      title={t("The Morning Market")}
+      subtitle={t("Fresh stock, fair prices, and a few rare finds when your kitchen is ready.")}
       icon="cart"
       onClose={onClose}
       size="xl"
@@ -186,10 +187,10 @@ export function MarketModal({
           <div className="mr-auto flex items-center gap-2 text-[0.7rem] text-cream-300/50">
             <PixelIcon name="coin" size={10} className="text-ember-400" />
             <span className="font-bold text-ember-300">{formatCoins(progress.coins)}</span>
-            <span>coins available</span>
+            <span>{t("coins available")}</span>
           </div>
           <button type="button" className="pixel-btn pixel-btn-ghost" onClick={onClose}>
-            Back to the kitchen
+            {t("Back to the kitchen")}
           </button>
         </>
       }
@@ -201,19 +202,19 @@ export function MarketModal({
           </span>
           <input
             className="pixel-input pl-7"
-            placeholder="Search the market…"
+            placeholder={t("Search the market…")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            aria-label="Search market ingredients"
+            aria-label={t("Search market ingredients")}
           />
         </div>
         <select
           className="pixel-select"
           value={category}
           onChange={(event) => setCategory(event.target.value)}
-          aria-label="Filter market by category"
+          aria-label={t("Filter market by category")}
         >
-          <option value="all">All categories</option>
+          <option value="all">{t("All categories")}</option>
           {CATEGORIES.map((entry) => (
             <option key={entry.key} value={entry.key}>
               {entry.label}
@@ -245,7 +246,7 @@ export function MarketModal({
       </div>
       {filtered.length === 0 && (
         <div className="pixel-panel-inset mt-2 p-6 text-center text-sm text-cream-300/50">
-          Nothing matches that search. The market is small, but it is full of personality.
+          {t("Nothing matches that search. The market is small, but it is full of personality.")}
         </div>
       )}
     </Modal>

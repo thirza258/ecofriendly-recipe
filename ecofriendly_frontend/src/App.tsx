@@ -13,6 +13,7 @@ import { CreditsModal } from "./game/components/modals/CreditsModal";
 import { LoadGameModal } from "./game/components/modals/LoadGameModal";
 import { ToastStack } from "./game/components/ui/ToastStack";
 import { PixelIcon } from "./game/sprites/icons";
+import { isLanguage, setLanguage } from "./game/i18n";
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -79,9 +80,22 @@ class ErrorBoundary extends Component<
 
 function DinnerBitsApp() {
   const screen = useGameStore((state) => state.screen);
+  const language = useSettingsStore((state) => state.language);
+  useEffect(() => {
+    setLanguage(language);
+    useGameStore.getState().refreshGeneratedText();
+  }, [language]);
   useAudioUnlock();
   useSettingsEffects();
   const setFullscreen = useSettingsStore((state) => state.setFullscreen);
+  const setLanguagePreference = useSettingsStore((state) => state.setLanguage);
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("lang");
+    if (requested && isLanguage(requested)) {
+      setLanguagePreference(requested);
+    }
+  }, [setLanguagePreference]);
 
   useEffect(() => {
     const onFullscreenChange = () => {

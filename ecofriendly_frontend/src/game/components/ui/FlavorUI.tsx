@@ -4,6 +4,7 @@ import { GRADE_COLORS, GRADE_LABELS } from "../../domain/flavorEngine";
 import { targetFocusFlavors, targetMidpoint } from "../../domain/orders";
 import { FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
+import { t } from "../../i18n";
 
 export function FlavorPips({
   flavor,
@@ -20,7 +21,7 @@ export function FlavorPips({
   return (
     <span
       className="inline-flex items-center gap-0.5"
-      aria-label={`${FLAVORS[flavor].label}: ${value} of 5`}
+      aria-label={t("{flavor}: {value} of 5", { flavor: FLAVORS[flavor].label, value })}
     >
       {Array.from({ length: 5 }, (_, index) => (
         <span
@@ -59,7 +60,7 @@ export function FlavorRow({
   const meta = FLAVORS[flavor];
   const showTarget = Boolean(target && target.weight >= 0.6);
   return (
-    <div className="flex items-center gap-1.5" aria-label={`${meta.label}: ${value} of 5`}>
+    <div className="flex items-center gap-1.5" aria-label={t("{flavor}: {value} of 5", { flavor: meta.label, value })}>
       <span className="w-3 flex-none" style={{ color: meta.color }}>
         <FlavorIcon flavor={flavor} size={compact ? 10 : 12} />
       </span>
@@ -86,7 +87,7 @@ export function FlavorRow({
               left: `${(target.min / 5) * 100}%`,
               width: `${Math.max(2, ((target.max - target.min) / 5) * 100)}%`,
             }}
-            title={`Target ${target.min}–${target.max}`}
+            title={t("Target {min}–{max}", { min: target.min, max: target.max })}
           />
         )}
       </div>
@@ -161,7 +162,12 @@ export function TargetFlavorChips({
               color: meta.color,
               borderRadius: 2,
             }}
-            title={`${meta.label}: ${range.min}–${range.max} (weight ${range.weight.toFixed(2)})`}
+            title={t("{flavor}: {min}–{max} (weight {weight})", {
+              flavor: meta.label,
+              min: range.min,
+              max: range.max,
+              weight: range.weight.toFixed(2),
+            })}
           >
             <FlavorIcon flavor={flavor} size={size} />
             <span className="font-bold uppercase tracking-wide">{meta.label}</span>
@@ -228,12 +234,12 @@ export function MatchBadge({ score }: { score: number }) {
   return (
     <div className="flex items-center gap-1.5">
       <span className="text-[0.6rem] uppercase tracking-wider text-cream-300/60">
-        Match
+        {t("Match")}
       </span>
       <span
         className="font-arcade text-[0.65rem]"
         style={{ color, textShadow: "0 2px 0 rgba(0,0,0,0.4)" }}
-        aria-label={`Predicted match ${score} percent`}
+        aria-label={t("Predicted match {score} percent", { score })}
       >
         {score}%
       </span>
@@ -252,7 +258,7 @@ export function FlavorSummary({
     (a, b) => flavors[b] - flavors[a],
   );
   if (ranked.length === 0) {
-    return <span className="text-[0.68rem] text-cream-300/50">A blank plate.</span>;
+    return <span className="text-[0.68rem] text-cream-300/50">{t("A blank plate.")}</span>;
   }
   return (
     <div className="flex flex-wrap gap-1">

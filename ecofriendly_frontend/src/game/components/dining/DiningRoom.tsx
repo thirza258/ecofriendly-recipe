@@ -12,12 +12,13 @@ import { CustomerSprite } from "../../sprites/sprites";
 import { FlavorIcon } from "../../sprites/food";
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import { TargetFlavorChips } from "../ui/FlavorUI";
+import { t } from "../../i18n";
 
 function PatienceBar({ customer }: { customer: CustomerVisit }) {
   const ratio = Math.max(0, Math.min(1, customer.patience / customer.maxPatience));
   const color = ratio > 0.6 ? "#8fbf7f" : ratio > 0.3 ? "#ffc857" : "#e4574f";
   return (
-    <div className="w-full" title={`${Math.ceil(customer.patience)} seconds of patience left`}>
+    <div className="w-full" title={t("{seconds} seconds of patience left", { seconds: Math.ceil(customer.patience) })}>
       <div className="patience-track">
         <div
           className="patience-fill"
@@ -50,7 +51,7 @@ function Seat({
       <div
         className="group relative flex min-h-[3.8rem] flex-col items-center justify-center overflow-hidden border border-black/35 bg-[#4d3423]/45 text-center shadow-[inset_0_-8px_0_rgba(0,0,0,0.14)]"
         style={{ borderRadius: 2 }}
-        aria-label={`Empty seat ${seatIndex + 1}`}
+        aria-label={t("Empty seat {number}", { number: seatIndex + 1 })}
       >
         <div className="absolute inset-x-1.5 top-1 h-2 border border-black/30 bg-[#372317]/60" />
         <div className="absolute inset-x-3 top-2 h-1 bg-[#2b1b12]/50" />
@@ -58,7 +59,7 @@ function Seat({
           <PixelIcon name="seat" size={22} />
         </span>
         <span className="absolute bottom-[1.45rem] text-[0.5rem] uppercase tracking-[0.14em] text-cream-200/35">
-          open seat
+          {t("open seat")}
         </span>
         <div className="absolute inset-x-1 bottom-1 h-4 border border-black/50 bg-[linear-gradient(180deg,#7a5435,#593922)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_0_rgba(0,0,0,0.25)]" />
         <span className="absolute bottom-[0.7rem] left-[38%] h-1.5 w-4 -translate-x-1/2 rounded-full border border-[#b6a383]/50 bg-[#e8dcc0]/70 shadow-[inset_0_-1px_0_rgba(0,0,0,0.2)]" />
@@ -87,9 +88,11 @@ function Seat({
       type="button"
       onClick={() => onSelect(customer.id)}
       title={waiting ? customer.riddle.text : customer.reaction ?? customer.riddle.text}
-      aria-label={`${archetype.name}, ${archetype.title}. ${
-        waiting ? customer.riddle.text : customer.reaction ?? "Eating."
-      }`}
+      aria-label={t("{name}, {title}. {message}", {
+        name: archetype.name,
+        title: archetype.title,
+        message: waiting ? customer.riddle.text : customer.reaction ?? t("Eating."),
+      })}
       aria-pressed={selected}
       className={`group relative flex min-h-[3.8rem] flex-col items-stretch overflow-hidden border p-1 text-left outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-ember-400 ${
         selected
@@ -126,7 +129,7 @@ function Seat({
                 {lowPatience ? (
                   <span className="flex items-center gap-0.5 text-[0.52rem] font-bold uppercase">
                     <PixelIcon name="clock" size={7} />
-                    Hurry
+                    {t("Hurry")}
                   </span>
                 ) : (
                   focus.map((flavor) => (
@@ -143,7 +146,7 @@ function Seat({
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-[0.46rem] leading-none text-[#2a1a1d]/55">
                 <PixelIcon name="right" size={5} />
-                <span className="truncate font-semibold">hear the craving</span>
+                <span className="truncate font-semibold">{t("hear the craving")}</span>
               </div>
             </>
           ) : (
@@ -154,7 +157,7 @@ function Seat({
         </div>
         <div className="flex flex-none flex-col items-center gap-0.5">
           {customer.returning && (
-            <span title="Returning customer" className="text-tomato-400">
+            <span title={t("Returning customer")} className="text-tomato-400">
               <PixelIcon name="heart" size={7} />
             </span>
           )}
@@ -164,17 +167,17 @@ function Seat({
             </span>
           )}
           {slotStatus === "ready" && (
-            <span title="Dish ready to serve" className="text-sage-300 anim-pulse-soft">
+            <span title={t("Dish ready to serve")} className="text-sage-300 anim-pulse-soft">
               <PixelIcon name="bell" size={8} />
             </span>
           )}
           {slotStatus === "cooking" && (
-            <span title="Cooking" className="text-ember-400">
+            <span title={t("Cooking")} className="text-ember-400">
               <PixelIcon name="pot" size={8} />
             </span>
           )}
           {slotStatus === "assembling" && (
-            <span title="Order in progress" className="text-cream-300/60">
+            <span title={t("Order in progress")} className="text-cream-300/60">
               <PixelIcon name="station" size={8} />
             </span>
           )}
@@ -209,7 +212,7 @@ function Seat({
           </span>
         ) : (
           <span className="flex-none text-[0.5rem] tabular-nums text-cream-200/60">
-            {Math.ceil(customer.patience)}s
+            {t("{seconds}s", { seconds: Math.ceil(customer.patience) })}
           </span>
         )}
       </div>
@@ -265,7 +268,7 @@ function RoomBackdrop({ phase }: { phase: "morning" | "afternoon" | "evening" | 
         </div>
         <div className="absolute left-[3%] top-[16%] flex h-[54%] w-[10%] min-w-[2.3rem] flex-col items-center justify-center border-2 border-[#26160f] bg-[linear-gradient(180deg,#4c3320,#2d1d12)] text-[#c6a575] shadow-[inset_0_0_0_2px_rgba(0,0,0,0.18)]">
           <PixelIcon name="pot" size={11} />
-          <span className="mt-0.5 font-arcade text-[0.28rem] opacity-75">KITCHEN</span>
+          <span className="mt-0.5 font-arcade text-[0.28rem] opacity-75">{t("KITCHEN")}</span>
           <span className="absolute -top-1 right-1 h-1 w-1 bg-ember-300/80 shadow-[0_0_7px_#ffb347]" />
         </div>
         <Window phase={phase} />
@@ -359,12 +362,12 @@ export function DiningRoom() {
   const noStation = selectedWaiting && !selectedSlot && freeStations === 0;
 
   return (
-    <section className="pane dining-pane h-full" aria-label="Dining room">
+    <section className="pane dining-pane h-full" aria-label={t("Dining room")}>
       <header className="pane-header">
         <span className="text-ember-400">
           <PixelIcon name="people" size={13} />
         </span>
-        <h2 className="pane-title">Dining Room</h2>
+        <h2 className="pane-title">{t("Dining Room")}</h2>
         <span className="ml-auto flex items-center gap-2 text-[0.6rem] text-cream-300/55">
           <span className="inline-flex items-center gap-1">
             <PixelIcon name="seat" size={9} />
@@ -386,10 +389,10 @@ export function DiningRoom() {
             <span
               className="hidden items-center gap-1 sm:inline-flex"
               style={{ color: progress.event.accent }}
-              title={`${progress.event.title}: ${progress.event.hint}`}
+              title={`${t(progress.event.title)}: ${t(progress.event.hint)}`}
             >
               <PixelIcon name={progress.event.icon} size={9} />
-              <span className="max-w-[7rem] truncate">{progress.event.title}</span>
+              <span className="max-w-[7rem] truncate">{t(progress.event.title)}</span>
             </span>
           )}
         </span>
@@ -444,9 +447,9 @@ export function DiningRoom() {
           {occupancy === 0 && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
               <div className="anim-pop max-w-[15rem] border border-black/50 bg-[#1d1428]/88 px-3 py-2 text-center shadow-[0_3px_0_rgba(0,0,0,0.35)] backdrop-blur-sm">
-                <div className="text-cream-100/85">The dining room is quiet.</div>
+                <div className="text-cream-100/85">{t("The dining room is quiet.")}</div>
                 <div className="mt-1 text-[0.65rem] leading-snug text-cream-300/55">
-                  Set out your ingredients and wait for the first craving to walk through the door.
+                  {t("Set out your ingredients and wait for the first craving to walk through the door.")}
                 </div>
               </div>
             </div>
@@ -479,12 +482,12 @@ export function DiningRoom() {
                     </span>
                     {selected.returning && (
                       <span className="pixel-chip py-0 text-[0.52rem] text-tomato-400">
-                        Regular
+                        {t("Regular")}
                       </span>
                     )}
                     {selectedArchetype.special && (
                       <span className="pixel-chip py-0 text-[0.52rem] text-ember-400">
-                        Special
+                        {t("Special")}
                       </span>
                     )}
                   </div>
@@ -497,7 +500,7 @@ export function DiningRoom() {
                         <TargetFlavorChips target={selected.target} limit={3} size={9} />
                         <span className="inline-flex items-center gap-1 text-[0.58rem] text-cream-300/50">
                           <PixelIcon name="clock" size={8} />
-                          {Math.ceil(selected.patience)}s patience
+                          {t("{seconds}s patience", { seconds: Math.ceil(selected.patience) })}
                         </span>
                       </div>
                     </>
@@ -532,10 +535,10 @@ export function DiningRoom() {
                       >
                         <PixelIcon name="station" size={10} />
                         {selectedSlot.phase === "ready"
-                          ? "Serve now"
+                          ? t("Serve now")
                           : selectedSlot.phase === "cooking"
-                            ? "Cooking…"
-                            : "Go to pot"}
+                            ? t("Cooking…")
+                            : t("Go to pot")}
                       </button>
                     ) : (
                       <button
@@ -543,10 +546,10 @@ export function DiningRoom() {
                         disabled={!canTakeOrder}
                         onClick={() => takeOrder(selected.id)}
                         className="pixel-btn pixel-btn-primary pixel-btn-sm"
-                        title={noStation ? "All cooking stations are busy" : undefined}
+                        title={noStation ? t("All cooking stations are busy") : undefined}
                       >
                         <PixelIcon name="pot" size={10} />
-                        Cook order
+                        {t("Cook order")}
                       </button>
                     )
                   )}
@@ -555,7 +558,7 @@ export function DiningRoom() {
                     onClick={() => selectCustomer(null)}
                     className="pixel-btn pixel-btn-ghost pixel-btn-xs"
                   >
-                    Dismiss
+                    {t("Dismiss")}
                   </button>
                 </div>
               </div>
@@ -567,16 +570,16 @@ export function DiningRoom() {
               </div>
               <div className="min-w-0">
                 <p className="text-[0.76rem] font-bold text-cream-100/85">
-                  Listen to the craving
+                  {t("Listen to the craving")}
                 </p>
                 <p className="text-[0.63rem] leading-snug text-cream-300/50">
-                  Click a guest to read their full flavor riddle, then craft the dish that answers it.
+                  {t("Click a guest to read their full flavor riddle, then craft the dish that answers it.")}
                 </p>
               </div>
               <div className="ml-auto hidden flex-none items-center gap-2 text-right text-[0.58rem] text-cream-300/40 sm:flex">
                 <div>
                   <div className="text-cream-300/55">
-                    {formatCoins(progress.coins)} coins
+                    {t("{coins} coins", { coins: formatCoins(progress.coins) })}
                   </div>
                   <StarRating stars={progress.stars} size={8} />
                 </div>
@@ -587,9 +590,9 @@ export function DiningRoom() {
                       borderColor: `${progress.event.accent}33`,
                       color: progress.event.accent,
                     }}
-                    title={`${progress.event.title}: ${progress.event.hint}`}
+                    title={`${t(progress.event.title)}: ${t(progress.event.hint)}`}
                   >
-                    {progress.event.title}
+                    {t(progress.event.title)}
                   </span>
                 )}
               </div>

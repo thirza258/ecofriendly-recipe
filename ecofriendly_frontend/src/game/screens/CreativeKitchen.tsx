@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useGameStore } from "../stores/gameStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import {
@@ -10,7 +10,7 @@ import { FLAVORS, FLAVOR_ORDER } from "../domain/flavors";
 import { CUSTOMERS } from "../domain/customers";
 import { generateFlavorTarget, generateRiddle } from "../domain/orders";
 import { computeDish, evaluateDish, GRADE_COLORS, GRADE_LABELS } from "../domain/flavorEngine";
-import { mulberry32 } from "../domain/rng";
+import { makeSeed, mulberry32 } from "../domain/rng";
 import type {
   CustomerArchetype,
   DishEvaluation,
@@ -26,6 +26,7 @@ import { FlavorRows, MatchBadge, TargetFlavorChips } from "../components/ui/Flav
 import { playSfx } from "../services/audio";
 import { scoreFlavorAgainstTarget } from "../domain/flavorEngine";
 import { CustomerSprite } from "../sprites/sprites";
+import { t } from "../i18n";
 
 interface Practice {
   archetype: CustomerArchetype;
@@ -42,16 +43,28 @@ function makePractice(): Practice {
 }
 
 export function CreativeKitchen() {
-  useDocumentTitle("Creative Kitchen — DinnerBits");
+  useDocumentTitle(t("Creative Kitchen — DinnerBits"));
   const goToScreen = useGameStore((state) => state.goToScreen);
   const setSettingsOpen = useGameStore((state) => state.setSettingsOpen);
   const notify = useGameStore((state) => state.notify);
   const showNumbers = useSettingsStore((state) => state.showFlavorNumbers);
+  const language = useSettingsStore((state) => state.language);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<IngredientCategory | "all">("all");
   const [pot, setPot] = useState<SlotIngredient[]>([]);
   const [practice, setPractice] = useState<Practice>(() => makePractice());
   const [judged, setJudged] = useState<DishEvaluation | null>(null);
+
+  useEffect(() => {
+    setPractice((current) => ({
+      ...current,
+      riddle: generateRiddle(
+        current.target,
+        current.archetype,
+        mulberry32(makeSeed(current.archetype.id, language, "practice")),
+      ),
+    }));
+  }, [language]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -85,11 +98,11 @@ export function CreativeKitchen() {
   const add = (id: string) => {
     const existing = pot.find((item) => item.ingredientId === id);
     if (existing && existing.quantity >= 3) {
-      notify("That is plenty", "Maximum quantity is 3.", "info");
+      notify(t("That is plenty"), t("Maximum quantity is 3."), "info");
       return;
     }
     if (!existing && pot.length >= 6) {
-      notify("Six is the limit", "Too many ingredients muddle the flavor.", "info", "flame");
+      notify(t("Six is the limit"), t("Too many ingredients muddle the flavor."), "info", "flame");
       return;
     }
     setPot((current) =>
@@ -169,26 +182,26 @@ export function CreativeKitchen() {
           className="pixel-btn pixel-btn-ghost pixel-btn-sm"
         >
           <PixelIcon name="left" size={9} />
-          Main menu
+          {t("Main menu")}
         </button>
         <div className="ml-1 hidden sm:block">
           <div className="font-arcade text-[0.55rem] text-cream-100">
-            Creative Kitchen
+            {t("Creative Kitchen")}
           </div>
           <div className="text-[0.52rem] text-cream-300/35">
-            No clock. No penalties. Just flavor.
+            {t("No clock. No penalties. Just flavor.")}
           </div>
         </div>
         <div className="ml-auto flex items-center gap-1">
           <span className="hidden items-center gap-1 border border-plum-400/25 bg-plum-400/10 px-1.5 py-0.5 text-[0.52rem] text-plum-300 sm:flex">
             <PixelIcon name="sparkle" size={7} />
-            sandbox
+            {t("sandbox")}
           </span>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
             className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5"
-            title="Settings"
+            title={t("Settings")}
           >
             <PixelIcon name="gear" size={10} />
           </button>
@@ -201,9 +214,9 @@ export function CreativeKitchen() {
             <span className="text-sage-400">
               <PixelIcon name="pantry" size={12} />
             </span>
-            <h2 className="pane-title">Infinite Pantry</h2>
+            <h2 className="pane-title">{t("Infinite Pantry")}</h2>
             <span className="ml-auto text-[0.55rem] text-cream-300/40">
-              {filtered.length} ingredients
+              {filtered.length} {t("ingredients")}
             </span>
           </header>
           <div className="flex flex-none flex-col gap-1 px-2 pt-2">
@@ -214,7 +227,7 @@ export function CreativeKitchen() {
                 </span>
                 <input
                   className="pixel-input h-7 min-h-0 pl-6 text-[0.68rem]"
-                  placeholder="Search the endless shelves…"
+                  placeholder={t("Search the endless shelves…")}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -223,10 +236,10 @@ export function CreativeKitchen() {
                 type="button"
                 onClick={randomDish}
                 className="pixel-btn pixel-btn-ghost pixel-btn-sm"
-                title="Put three random ingredients in the pot"
+                title={t("Put three random ingredients in the pot")}
               >
                 <PixelIcon name="sparkle" size={9} />
-                Random dish
+                {t("Random dish")}
               </button>
             </div>
             <div className="hide-scrollbar flex gap-1 overflow-x-auto pb-1">
@@ -235,7 +248,7 @@ export function CreativeKitchen() {
                 onClick={() => setCategory("all")}
                 className={`pixel-chip shrink-0 py-0.5 ${category === "all" ? "pixel-chip-active" : ""}`}
               >
-                All
+                {t("All")}
               </button>
               {CATEGORIES.map((entry) => (
                 <button
@@ -299,7 +312,7 @@ export function CreativeKitchen() {
                     </div>
                     <span className="mt-1 flex items-center gap-0.5 text-[0.45rem] text-cream-300/25 group-hover:text-ember-300/60">
                       <PixelIcon name="plus" size={6} />
-                      tap to add
+                      {t("tap to add")}
                     </span>
                   </button>
                 );
@@ -313,9 +326,9 @@ export function CreativeKitchen() {
             <span className="text-ember-400">
               <PixelIcon name="pot" size={12} />
             </span>
-            <h2 className="pane-title">Tasting Lab</h2>
+            <h2 className="pane-title">{t("Tasting Lab")}</h2>
             <span className="ml-auto text-[0.55rem] text-cream-300/40">
-              {pot.reduce((sum, item) => sum + item.quantity, 0)} ingredients
+              {pot.reduce((sum, item) => sum + item.quantity, 0)} {t("ingredients")}
             </span>
           </header>
 
@@ -346,10 +359,10 @@ export function CreativeKitchen() {
                   type="button"
                   onClick={reroll}
                   className="pixel-btn pixel-btn-ghost pixel-btn-xs flex-none"
-                  title="New practice craving"
+                  title={t("New practice craving")}
                 >
                   <PixelIcon name="sparkle" size={8} />
-                  Reroll
+                  {t("Reroll")}
                 </button>
               </div>
               <div className="mt-1.5">
@@ -362,7 +375,7 @@ export function CreativeKitchen() {
                 <div className="py-3 text-center">
                   <PixelIcon name="pot" size={30} className="mx-auto text-cream-300/20" />
                   <div className="mt-1 text-[0.65rem] text-cream-300/35">
-                    Tap ingredients on the left to start experimenting.
+                    {t("Tap ingredients on the left to start experimenting.")}
                   </div>
                 </div>
               ) : (
@@ -399,7 +412,7 @@ export function CreativeKitchen() {
                           type="button"
                           onClick={() => decrease(item.ingredientId)}
                           className="flex h-4 w-4 items-center justify-center border border-white/10 bg-black/25 text-cream-200/70"
-                          aria-label={`Reduce ${ingredient.name}`}
+                          aria-label={t("Reduce {ingredient}", { ingredient: ingredient.name })}
                         >
                           <PixelIcon name="minus" size={7} />
                         </button>
@@ -408,7 +421,7 @@ export function CreativeKitchen() {
                           type="button"
                           onClick={() => add(item.ingredientId)}
                           className="flex h-4 w-4 items-center justify-center border border-white/10 bg-black/25 text-cream-200/70"
-                          aria-label={`Add ${ingredient.name}`}
+                          aria-label={t("Add {ingredient}", { ingredient: ingredient.name })}
                         >
                           <PixelIcon name="plus" size={7} />
                         </button>
@@ -416,7 +429,7 @@ export function CreativeKitchen() {
                           type="button"
                           onClick={() => remove(item.ingredientId)}
                           className="ml-1 text-cream-300/30 hover:text-tomato-400"
-                          aria-label={`Remove ${ingredient.name}`}
+                          aria-label={t("Remove {ingredient}", { ingredient: ingredient.name })}
                         >
                           <PixelIcon name="close" size={7} />
                         </button>
@@ -427,7 +440,7 @@ export function CreativeKitchen() {
 
                 <div className="mt-2 border border-white/5 bg-black/10 p-2">
                   <div className="mb-1 flex items-center justify-between">
-                    <span className="micro-label text-cream-300/45">Flavor profile</span>
+                    <span className="micro-label text-cream-300/45">{t("Flavor profile")}</span>
                     <MatchBadge score={match} />
                   </div>
                   <FlavorRows
@@ -457,7 +470,7 @@ export function CreativeKitchen() {
                       </span>
                     ))}
                     <span className="ml-auto text-[0.5rem] text-cream-300/35">
-                      quality {Math.round(calculation.quality * 100)}%
+                      {t("quality")} {Math.round(calculation.quality * 100)}%
                     </span>
                   </div>
                 </div>
@@ -469,10 +482,10 @@ export function CreativeKitchen() {
                     className="pixel-btn pixel-btn-primary flex-1"
                   >
                     <PixelIcon name="sparkle" size={10} />
-                    Taste & Judge
+                    {t("Taste & Judge")}
                   </button>
                   <button type="button" onClick={clear} className="pixel-btn pixel-btn-ghost">
-                    Clear pot
+                    {t("Clear pot")}
                   </button>
                 </div>
               </>
@@ -493,7 +506,7 @@ export function CreativeKitchen() {
                       {GRADE_LABELS[judged.grade]} · {judged.score}/100
                     </div>
                     <div className="text-[0.54rem] text-cream-300/40">
-                      {practice.archetype.name}&apos;s reaction
+                      {t("{name}'s reaction", { name: practice.archetype.name })}
                     </div>
                   </div>
                 </div>
@@ -508,8 +521,7 @@ export function CreativeKitchen() {
 
             <div className="mt-2 flex items-start gap-1 text-[0.52rem] leading-snug text-cream-300/25">
               <PixelIcon name="help" size={7} className="mt-0.5 flex-none" />
-              Creative Kitchen never touches your restaurant save. Use it to learn pairings, test
-              quantities, and get a feel for the six flavor dimensions.
+              {t("Creative Kitchen never touches your restaurant save. Use it to learn pairings, test quantities, and get a feel for the six flavor dimensions.")}
             </div>
           </div>
         </section>

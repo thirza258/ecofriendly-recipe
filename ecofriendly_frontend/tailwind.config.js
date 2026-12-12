@@ -57,9 +57,9 @@ export default {
         },
       },
       fontFamily: {
-        body: ['"Nunito"', "ui-sans-serif", "system-ui", "sans-serif"],
-        pixel: ['"Pixelify Sans"', '"Trebuchet MS"', "monospace"],
-        arcade: ['"Press Start 2P"', "monospace"],
+        body: ["var(--font-body)"],
+        pixel: ["var(--font-pixel)"],
+        arcade: ["var(--font-arcade)"],
       },
       opacity: {
         8: "0.08",

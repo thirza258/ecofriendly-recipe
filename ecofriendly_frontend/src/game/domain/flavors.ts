@@ -1,4 +1,5 @@
 import type { FlavorDimension, FlavorKey, FlavorVector } from "./types";
+import { localizeRecord } from "../i18n";
 
 export const FLAVOR_ORDER: FlavorKey[] = [
   "salty",
@@ -9,7 +10,7 @@ export const FLAVOR_ORDER: FlavorKey[] = [
   "umami",
 ];
 
-export const FLAVORS: Record<FlavorKey, FlavorDimension> = {
+const FLAVOR_DATA: Record<FlavorKey, FlavorDimension> = {
   salty: {
     key: "salty",
     label: "Salty",
@@ -95,6 +96,22 @@ export const FLAVORS: Record<FlavorKey, FlavorDimension> = {
     tip: "Umami compounds stack. Fish plus soy or mushroom plus miso creates more than the sum of its parts.",
   },
 };
+
+export const FLAVORS: Record<FlavorKey, FlavorDimension> = FLAVOR_ORDER.reduce(
+  (localized, key) => {
+    localized[key] = localizeRecord(FLAVOR_DATA[key], [
+      "label",
+      "description",
+      "tip",
+      "noun",
+      "adjectives",
+      "strongAdjectives",
+      "lightAdjectives",
+    ]);
+    return localized;
+  },
+  {} as Record<FlavorKey, FlavorDimension>,
+);
 
 export function emptyFlavorVector(): FlavorVector {
   return { salty: 0, sweet: 0, sour: 0, spicy: 0, bitter: 0, umami: 0 };

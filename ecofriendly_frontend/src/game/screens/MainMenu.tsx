@@ -3,13 +3,77 @@ import { useGameStore } from "../stores/gameStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { getSaveSummaries } from "../services/saveService";
 import { formatCoins, levelTitle } from "../domain/config";
-import { CustomerSprite, PixelSprite } from "../sprites/sprites";
-import { getIngredientSprite } from "../sprites/sprites";
+import { CustomerSprite, PixelSprite, getIngredientSprite } from "../sprites/sprites";
+import { DishIcon, IngredientIcon } from "../sprites/food";
+import { INGREDIENTS_BY_ID } from "../domain/ingredients";
 import { PixelIcon, StarRating } from "../sprites/icons";
 import { playSfx } from "../services/audio";
 import { useDocumentTitle } from "../hooks/useEnvironment";
 import type { IconName } from "../sprites/icons";
 import { LeaderboardModal } from "../components/modals/LeaderboardModal";
+import { LANGUAGES, languageInfo, t } from "../i18n";
+
+function MenuFoodSpread() {
+  const fish = INGREDIENTS_BY_ID.fish;
+  const lemon = INGREDIENTS_BY_ID.lemon;
+  const chili = INGREDIENTS_BY_ID.chili;
+  const mushroom = INGREDIENTS_BY_ID.mushroom;
+  return (
+    <div
+      className="relative mt-3 overflow-hidden border border-black/50 bg-[linear-gradient(180deg,#4a3022_0%,#2c1b15_55%,#1d120e_100%)] px-3 pb-1.5 pt-1 shadow-[inset_0_2px_0_rgba(255,255,255,0.07),inset_0_-5px_0_rgba(0,0,0,0.2)]"
+      aria-hidden="true"
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,200,120,0.14),transparent_65%)]" />
+      <div className="relative flex items-center justify-between">
+        <span className="font-arcade text-[0.34rem] uppercase tracking-[0.12em] text-ember-200/60">
+          {t("tonight's plates")}
+        </span>
+        <span className="flex items-center gap-1 text-[0.45rem] text-cream-200/30">
+          <PixelIcon name="flame" size={6} />
+          {t("fresh from the pass")}
+        </span>
+      </div>
+      <div className="relative mt-0.5 flex h-[4.45rem] items-end justify-center gap-1.5">
+        <span className="absolute bottom-1 left-[18%] h-2 w-[68%] rounded-full bg-black/25 blur-[1px]" />
+        <div className="absolute inset-x-2 bottom-1.5 h-[2px] bg-[#b07b50]/35" />
+        {fish && (
+          <span className="mb-[0.7rem] rotate-[-12deg] opacity-80">
+            <IngredientIcon ingredient={fish} size={20} />
+          </span>
+        )}
+        <div className="relative mb-1.5 flex flex-col items-center">
+          <span className="anim-float absolute -top-2 left-1/3 h-2 w-[2px] bg-white/25" />
+          <span className="anim-float absolute -top-3 left-2/3 h-1.5 w-[2px] bg-white/20" style={{ animationDelay: "0.7s" }} />
+          <DishIcon flavor="umami" size={47} />
+        </div>
+        <div className="relative mb-1.5 flex flex-col items-center">
+          <span className="anim-float absolute -top-1 left-1/2 h-1.5 w-[2px] bg-white/20" style={{ animationDelay: "0.35s" }} />
+          <DishIcon flavor="spicy" size={38} />
+        </div>
+        <div className="mb-1.5">
+          <DishIcon flavor="sweet" size={34} />
+        </div>
+        {chili && (
+          <span className="mb-[0.55rem] rotate-[16deg] opacity-85">
+            <IngredientIcon ingredient={chili} size={17} />
+          </span>
+        )}
+        {lemon && (
+          <span className="mb-[0.4rem] rotate-[24deg] opacity-75">
+            <IngredientIcon ingredient={lemon} size={15} />
+          </span>
+        )}
+        {mushroom && (
+          <span className="mb-[0.5rem] rotate-[-18deg] opacity-75">
+            <IngredientIcon ingredient={mushroom} size={16} />
+          </span>
+        )}
+        <span className="absolute bottom-1 left-1/2 h-1 w-8 -translate-x-1/2 bg-black/20" />
+        <span className="absolute bottom-[0.55rem] right-[22%] h-1 w-1 bg-ember-300/80 shadow-[0_0_8px_#ffb347]" />
+      </div>
+    </div>
+  );
+}
 
 function MenuButton({
   icon,
@@ -48,14 +112,14 @@ function MenuButton({
         <PixelIcon name={icon} size={13} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[0.88rem] leading-tight">{title}</span>
+        <span className="block text-[0.88rem] leading-tight">{t(title)}</span>
         {subtitle && (
           <span
             className={`mt-0.5 block truncate text-[0.58rem] font-normal leading-tight ${
               variant === "primary" ? "text-ink-900/65" : "text-cream-300/45"
             }`}
           >
-            {subtitle}
+            {t(subtitle)}
           </span>
         )}
       </span>
@@ -67,7 +131,7 @@ function MenuButton({
               : "border-white/10 text-cream-300/40"
           }`}
         >
-          {meta}
+          {t(meta)}
         </span>
       )}
       <PixelIcon
@@ -130,7 +194,7 @@ function MenuScene() {
       </div>
 
       <div className="absolute left-[39%] top-[13%] w-[7%] min-w-[4.6rem] rotate-[-1deg] border-2 border-[#24150f] bg-[#211627]/95 p-1.5 shadow-[0_3px_0_rgba(0,0,0,0.35)]">
-        <div className="font-arcade text-[0.34rem] text-ember-300/70">TODAY</div>
+        <div className="font-arcade text-[0.34rem] text-ember-300/70">{t("TODAY")}</div>
         <div className="mt-1 space-y-1">
           <span className="block h-[2px] w-4/5 bg-cream-200/25" />
           <span className="block h-[2px] w-3/5 bg-cream-200/18" />
@@ -166,7 +230,7 @@ function MenuScene() {
       </div>
 
       <div className="absolute left-[92%] top-[52%] rotate-[-3deg] border border-sage-400/25 bg-[#17241f]/80 px-1.5 py-0.5 text-[0.38rem] font-bold tracking-[0.18em] text-sage-300/70">
-        OPEN
+        {t("OPEN")}
       </div>
 
       {[10, 24, 38, 52, 66, 80, 94].map((left, index) => (
@@ -249,7 +313,7 @@ function MenuScene() {
 }
 
 export function MainMenu() {
-  useDocumentTitle("DinnerBits — A Cozy Flavor-Deduction Restaurant Game");
+  useDocumentTitle(t("DinnerBits — A Cozy Flavor-Deduction Restaurant Game"));
   const goToScreen = useGameStore((state) => state.goToScreen);
   const continueGame = useGameStore((state) => state.continueGame);
   const setSettingsOpen = useGameStore((state) => state.setSettingsOpen);
@@ -285,18 +349,36 @@ export function MainMenu() {
             <span className="flex h-7 w-7 items-center justify-center border-2 border-black bg-ember-500 text-[#2a1a0d] shadow-[0_3px_0_rgba(0,0,0,0.4)]">
               <PixelIcon name="pot" size={15} />
             </span>
-            <span className="font-arcade text-[0.55rem] text-cream-100/90">DINNERBITS</span>
+            <span className="hidden font-arcade text-[0.55rem] text-cream-100/90 min-[360px]:inline">
+              DINNERBITS
+            </span>
           </div>
           <span className="hidden border-l border-white/10 pl-2 text-[0.58rem] text-cream-300/40 sm:block">
-            a flavor-deduction restaurant game
+            {t("a flavor-deduction restaurant game")}
           </span>
           <div className="ml-auto flex items-center gap-1">
+            <select
+              value={settings.language}
+              onChange={(event) => {
+                settings.setLanguage(event.target.value as typeof settings.language);
+                playSfx("click");
+              }}
+              className="h-[1.85rem] max-w-[4.4rem] border-2 border-black/60 bg-[#2b1f3a] px-1 text-[0.58rem] font-bold text-cream-200/75 outline-none hover:bg-[#3a2b4b]"
+              aria-label={t("Language")}
+              title={`${t("Language")}: ${languageInfo(settings.language).native}`}
+            >
+              {LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code}>
+                  {language.flag}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={toggleMute}
               className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5"
-              title={settings.masterVolume > 0 ? "Mute audio" : "Unmute audio"}
-              aria-label={settings.masterVolume > 0 ? "Mute audio" : "Unmute audio"}
+              title={t(settings.masterVolume > 0 ? "Mute audio" : "Unmute audio")}
+              aria-label={t(settings.masterVolume > 0 ? "Mute audio" : "Unmute audio")}
             >
               <PixelIcon name={settings.masterVolume > 0 ? "sound" : "mute"} size={11} />
             </button>
@@ -304,8 +386,8 @@ export function MainMenu() {
               type="button"
               onClick={() => click(() => setHelpOpen(true))}
               className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5"
-              title="How to play"
-              aria-label="How to play"
+              title={t("How to play")}
+              aria-label={t("How to play")}
             >
               <PixelIcon name="help" size={11} />
             </button>
@@ -313,8 +395,8 @@ export function MainMenu() {
               type="button"
               onClick={() => click(() => setSettingsOpen(true))}
               className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5"
-              title="Settings"
-              aria-label="Settings"
+              title={t("Settings")}
+              aria-label={t("Settings")}
             >
               <PixelIcon name="gear" size={11} />
             </button>
@@ -337,7 +419,7 @@ export function MainMenu() {
 
             <div className="flex items-center gap-2 text-[0.55rem] uppercase tracking-[0.2em] text-ember-300/70">
               <span className="h-1 w-1 bg-ember-400" />
-              The little kitchen where cravings live
+              {t("The little kitchen where cravings live")}
             </div>
 
             <h1 className="mt-2 font-arcade leading-none text-shadow-pixel" aria-label="DinnerBits">
@@ -348,9 +430,10 @@ export function MainMenu() {
               </span>
             </h1>
             <p className="mt-3 max-w-[24rem] text-[0.82rem] leading-relaxed text-cream-300/65">
-              Read the craving. Choose the ingredients. Balance six flavors before the plate
-              hits the pass — and before your guest loses patience.
+              {t("Read the craving. Choose the ingredients. Balance six flavors before the plate hits the pass — and before your guest loses patience.")}
             </p>
+
+            <MenuFoodSpread />
 
             {auto && (
               <div className="mt-3 border border-ember-400/20 bg-ember-400/[0.06] p-2">
@@ -363,8 +446,8 @@ export function MainMenu() {
                       {auto.restaurantName}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 text-[0.52rem] text-cream-300/45">
-                      <span>Chef {auto.chefName}</span>
-                      <span>· Day {auto.day}</span>
+                      <span>{t("Chef {name}", { name: auto.chefName })}</span>
+                      <span>{t("· Day {day}", { day: auto.day })}</span>
                       <span>· {levelTitle(auto.level)}</span>
                     </div>
                   </div>
@@ -383,7 +466,7 @@ export function MainMenu() {
               {auto ? (
                 <MenuButton
                   icon="play"
-                  title={`Continue Day ${auto.day}`}
+                  title={t("Continue Day {day}", { day: auto.day })}
                   subtitle={`${auto.restaurantName} · ${auto.chefName}`}
                   meta="RESUME"
                   variant="primary"
@@ -392,8 +475,8 @@ export function MainMenu() {
               ) : (
                 <MenuButton
                   icon="pot"
-                  title="New Game"
-                  subtitle="Light the stove for the first time."
+                  title={t("New Game")}
+                  subtitle={t("Light the stove for the first time.")}
                   meta="START"
                   variant="primary"
                   onClick={() => click(() => goToScreen("newgame"))}
@@ -402,14 +485,14 @@ export function MainMenu() {
               {auto && (
                 <MenuButton
                   icon="plus"
-                  title="New Game"
-                  subtitle="Open a fresh restaurant in another save."
+                  title={t("New Game")}
+                  subtitle={t("Open a fresh restaurant in another save.")}
                   onClick={() => click(() => goToScreen("newgame"))}
                 />
               )}
               <MenuButton
                 icon="save"
-                title="Load Game"
+                title={t("Load Game")}
                 subtitle={
                   summaries.backup
                     ? "Autosave and backup slots are available."
@@ -417,18 +500,18 @@ export function MainMenu() {
                 }
                 onClick={() => click(() => setLoadOpen(true))}
               />
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid gap-1.5 sm:grid-cols-2">
                 <MenuButton
                   icon="sparkle"
-                  title="Creative Kitchen"
-                  subtitle="Unlimited ingredients, no clock."
+                  title={t("Creative Kitchen")}
+                  subtitle={t("Unlimited ingredients, no clock.")}
                   variant="ghost"
                   onClick={() => click(() => goToScreen("creative"))}
                 />
                 <MenuButton
                   icon="star"
-                  title="Challenges"
-                  subtitle="Daily riddle + scenarios."
+                  title={t("Challenges")}
+                  subtitle={t("Daily riddle + scenarios.")}
                   variant="ghost"
                   onClick={() => click(() => goToScreen("challenge"))}
                 />
@@ -441,32 +524,48 @@ export function MainMenu() {
                 className="link-underline text-cream-300/45 hover:text-cream-100"
                 onClick={() => click(() => setSettingsOpen(true))}
               >
-                Settings
+                {t("Settings")}
               </button>
               <button
                 type="button"
                 className="link-underline text-cream-300/45 hover:text-cream-100"
                 onClick={() => click(() => setHelpOpen(true))}
               >
-                How to play
+                {t("How to play")}
               </button>
               <button
                 type="button"
                 className="link-underline text-cream-300/45 hover:text-cream-100"
                 onClick={() => click(() => setLeaderboardOpen(true))}
               >
-                Community
+                {t("Community")}
               </button>
               <button
                 type="button"
                 className="link-underline text-cream-300/45 hover:text-cream-100"
                 onClick={() => click(() => setCreditsOpen(true))}
               >
-                Credits
+                {t("Credits")}
               </button>
+              <a
+                className="link-underline text-cream-300/45 hover:text-cream-100"
+                href="/privacy.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Privacy")}
+              </a>
+              <a
+                className="link-underline text-cream-300/45 hover:text-cream-100"
+                href="/terms.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Terms")}
+              </a>
               <span className="ml-auto flex items-center gap-1 text-cream-300/25">
                 <span className="h-1 w-1 bg-sage-400/60" />
-                local-first saves · v1.0
+                {t("local-first saves · v1.0")}
               </span>
             </div>
           </div>
@@ -474,11 +573,11 @@ export function MainMenu() {
 
         <footer className="hidden items-end justify-between text-[0.54rem] text-cream-300/30 sm:flex">
           <span className="max-w-md italic">
-            “A squeeze of lemon can save a heavy dish. A spoon of honey can save a harsh one.”
+            {t("“A squeeze of lemon can save a heavy dish. A spoon of honey can save a harsh one.”")}
           </span>
           <span className="flex items-center gap-1.5">
             <PixelIcon name="heart" size={7} />
-            Best played with the sound on
+            {t("Best played with the sound on")}
           </span>
         </footer>
       </div>

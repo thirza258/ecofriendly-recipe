@@ -3,6 +3,7 @@ import { useGameStore } from "../../stores/gameStore";
 import { formatDay, formatGameClock } from "../../domain/config";
 import { PixelIcon } from "../../sprites/icons";
 import { ConfirmDialog, Modal } from "../ui/Modal";
+import { t } from "../../i18n";
 
 export function PauseModal() {
   const paused = useGameStore((state) => state.paused);
@@ -20,8 +21,12 @@ export function PauseModal() {
     <>
       <Modal
         open={paused}
-        title="Kitchen Paused"
-        subtitle={`Day ${formatDay(progress.day)} · ${formatGameClock(progress.timeMinute)} · ${progress.restaurantName}`}
+        title={t("Kitchen Paused")}
+        subtitle={t("Day {day} · {time} · {restaurant}", {
+          day: formatDay(progress.day),
+          time: formatGameClock(progress.timeMinute),
+          restaurant: progress.restaurantName,
+        })}
         icon="pause"
         onClose={() => setPaused(false)}
         size="sm"
@@ -33,7 +38,7 @@ export function PauseModal() {
             onClick={() => setPaused(false)}
           >
             <PixelIcon name="play" size={10} />
-            Resume Service
+            {t("Resume Service")}
           </button>
         }
       >
@@ -44,7 +49,7 @@ export function PauseModal() {
             onClick={() => saveNow()}
           >
             <PixelIcon name="save" size={10} />
-            Save game
+            {t("Save game")}
           </button>
           <button
             type="button"
@@ -52,7 +57,7 @@ export function PauseModal() {
             onClick={() => setSettingsOpen(true)}
           >
             <PixelIcon name="gear" size={10} />
-            Settings
+            {t("Settings")}
           </button>
           <button
             type="button"
@@ -60,7 +65,7 @@ export function PauseModal() {
             onClick={() => setHelpOpen(true)}
           >
             <PixelIcon name="book" size={10} />
-            How to play
+            {t("How to play")}
           </button>
           <button
             type="button"
@@ -68,21 +73,20 @@ export function PauseModal() {
             onClick={() => setConfirmQuit(true)}
           >
             <PixelIcon name="moon" size={10} />
-            Main menu
+            {t("Main menu")}
           </button>
         </div>
         <div className="mt-2 border-t border-white/5 pt-2 text-[0.58rem] leading-relaxed text-cream-300/35">
-          The clock and patience timers are stopped. Your game is also autosaved after major
-          moments and every 30 seconds during service.
+          {t("The clock and patience timers are stopped. Your game is also autosaved after major moments and every 30 seconds during service.")}
         </div>
       </Modal>
 
       <ConfirmDialog
         open={confirmQuit}
-        title="Leave the kitchen?"
-        message="Your current progress will be saved, and you can continue from the main menu."
-        confirmLabel="Save & Leave"
-        cancelLabel="Stay"
+        title={t("Leave the kitchen?")}
+        message={t("Your current progress will be saved, and you can continue from the main menu.")}
+        confirmLabel={t("Save & Leave")}
+        cancelLabel={t("Stay")}
         icon="moon"
         onCancel={() => setConfirmQuit(false)}
         onConfirm={() => {
