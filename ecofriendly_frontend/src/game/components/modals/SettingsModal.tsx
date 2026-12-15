@@ -392,10 +392,10 @@ export function SettingsModal() {
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/5 pt-2 text-[0.55rem] text-cream-300/35">
             <span>{t("DinnerBits is a personal, non-commercial Nevatal project.")}</span>
-            <a className="link-underline hover:text-cream-100" href="/privacy.html" target="_blank" rel="noopener noreferrer">
+            <a className="link-underline hover:text-cream-100" href="./privacy.html" target="_blank" rel="noopener noreferrer">
               {t("Privacy Policy")}
             </a>
-            <a className="link-underline hover:text-cream-100" href="/terms.html" target="_blank" rel="noopener noreferrer">
+            <a className="link-underline hover:text-cream-100" href="./terms.html" target="_blank" rel="noopener noreferrer">
               {t("Terms of Service")}
             </a>
           </div>

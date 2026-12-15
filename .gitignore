@@ -15,6 +15,8 @@ staticfiles/
 # Node / frontend build
 node_modules/
 dist/
+dist-itch/
+dinnerbits-itch.zip
 coverage/
 *.log
 

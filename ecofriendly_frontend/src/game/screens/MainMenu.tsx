@@ -549,7 +549,7 @@ export function MainMenu() {
               </button>
               <a
                 className="link-underline text-cream-300/45 hover:text-cream-100"
-                href="/privacy.html"
+                href="./privacy.html"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -557,7 +557,7 @@ export function MainMenu() {
               </a>
               <a
                 className="link-underline text-cream-300/45 hover:text-cream-100"
-                href="/terms.html"
+                href="./terms.html"
                 target="_blank"
                 rel="noopener noreferrer"
               >

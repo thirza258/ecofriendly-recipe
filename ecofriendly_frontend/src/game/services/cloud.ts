@@ -11,6 +11,11 @@ import type { DailyReport, GameProgress, ServedRecord } from "../domain/types";
 
 const TOKEN_KEY = "dinnerbits.player-token.v1";
 const RAW_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+const STANDALONE =
+  (import.meta.env.VITE_STANDALONE as string | undefined)?.trim().toLowerCase() === "true";
+const DISABLED_VALUES = new Set(["off", "none", "disabled", "false"]);
+export const CLOUD_ENABLED =
+  !STANDALONE && !(RAW_BASE && DISABLED_VALUES.has(RAW_BASE.toLowerCase()));
 export const API_BASE = (RAW_BASE && RAW_BASE.length > 0 ? RAW_BASE : "/api/v1").replace(
   /\/$/,
   "",
@@ -50,6 +55,7 @@ async function request<T>(
   options: RequestInit = {},
   timeoutMs = 3500,
 ): Promise<T> {
+  if (!CLOUD_ENABLED) throw new Error("Cloud API is disabled in standalone build.");
   const token = getPlayerToken();
   if (!token) throw new Error("No local player token available.");
   const controller = new AbortController();

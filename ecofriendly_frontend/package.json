@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run sitemap:generate && tsc -b && vite build",
+    "build:itch": "node scripts/package-itch.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
