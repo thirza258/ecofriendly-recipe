@@ -164,7 +164,7 @@ export function LeaderboardModal({
             </div>
           )}
           <p className="mt-2 text-[0.55rem] leading-relaxed text-cream-300/25">
-            {t("Leaderboard scores are computed by the server from the ingredients in each synced order; client-submitted scores are ignored. Display names come from saved chef names. No account data, emails, or personal details are collected.")}
+            {t("Leaderboard scores are computed by the server from the ingredients in each synced order; client-submitted scores are ignored. Display names come from saved chef names. Usernames are never shown here, and nobody is asked for an email or a password.")}
           </p>
         </>
       )}

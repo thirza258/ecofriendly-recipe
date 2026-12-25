@@ -7,7 +7,7 @@ Interactive docs: `/api/docs/`
 
 ## Authentication
 
-Player endpoints use an anonymous bearer token:
+Player endpoints use a bearer token:
 
 ```
 X-Player-Token: 2a9f8e34-2b1c-4f24-9f43-5a2d3f1c9b7e
@@ -17,10 +17,18 @@ X-Player-Token: 2a9f8e34-2b1c-4f24-9f43-5a2d3f1c9b7e
 - The first request with a valid UUID creates `Player`, `PlayerProfile`, and `Restaurant` rows.
 - Tokens are scoped: a player can never read or modify another player's save, orders, reports, upgrades, or achievements.
 - Missing/invalid tokens return **401** with `WWW-Authenticate: PlayerToken`.
-- There are no emails, passwords, or third-party identity providers.
+- Players are anonymous until they [sign up](#accounts) with a username. Signing in with it returns their token, so all devices of a player send the same one.
+- There are no emails, passwords, or third-party identity providers. **Whoever knows a username can open that account.** A forgotten username can only be looked up in the admin site.
 - Catalog/health/leaderboard endpoints are public.
 
-Rate limit: `1200/hour` per anonymous IP by default (`API_THROTTLE_RATE`).
+Rate limits per address, counted by each worker process:
+
+| Requests | Default | Variable |
+| --- | --- | --- |
+| All | `1200/hour` | `API_THROTTLE_RATE` |
+| Signing up and signing in | `60/hour` | `ACCOUNT_THROTTLE_RATE` |
+
+Set `TRUSTED_PROXIES` to the number of proxies in front of Django: `1` for the Nginx of the Compose stack, plus one for each proxy in front of it. Without it, clients get around the limits by sending an `X-Forwarded-For` header of their own. A number that is too low counts all players as one.
 
 ## Public endpoints
 
@@ -65,7 +73,7 @@ Returns the seeded ingredient catalog with nested `flavors`:
 
 ### `GET /game/customers/?level=`
 
-Returns the 10 customer archetypes and their preferences.
+Returns the 36 guests and the 36 star guests (`star_…`) with their preferences.
 
 ### `GET /game/employees/`
 
@@ -95,11 +103,45 @@ Ranks players by **server-computed average score** from synced orders:
 
 Client-submitted scores and client-claimed coins are not used here; the order endpoint recalculates each dish. Display names are chef names from saves and contain no contact data.
 
+## Accounts
+
+A username has 3 to 20 characters: letters from a to z, digits, `-`, and `_`. Capital letters, full-width letters, and spaces around the name do not matter: `Rowan` and `rowan` are the same name. Errors have a `code` next to the `detail` text.
+
+### `POST /game/account/sign-up/`
+
+Gives the player of the token a username. Everything the player has stays.
+
+```json
+{"username": "rowan"}
+```
+
+Returns **201**, or **200** if this player already has exactly this name:
+
+```json
+{"token": "2a9f8e34-2b1c-4f24-9f43-5a2d3f1c9b7e", "username": "rowan"}
+```
+
+| Status | `code` | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_username` | The name does not follow the rules above |
+| 409 | `username_taken` | Another player has the name |
+| 409 | `already_signed_up` | This player has another name already |
+
+### `POST /game/account/sign-in/`
+
+Takes the same body and needs no token. Returns the token of the account together with its `auto` save, or `null` if it has none yet:
+
+```json
+{"token": "2a9f8e34-2b1c-4f24-9f43-5a2d3f1c9b7e", "username": "rowan", "save": {"slot": "auto", "...": "as in GET /game/save/"}}
+```
+
+Errors: **400** `invalid_username`, **404** `unknown_username`.
+
 ## Player endpoints
 
 ### `GET /game/profile/`
 
-Returns the player token, display name, and profile snapshot.
+Returns the player token, username (or `null`), display name, and profile snapshot.
 
 ### `PATCH /game/profile/`
 
@@ -164,7 +206,8 @@ Checks level prerequisite, max level, and coins inside a database transaction; d
 - Payload must be a JSON object containing at least day, timeMinute, coins, inventory, customers, and slots.
 - Maximum encoded payload: 2 MB.
 - Server stores a SHA-256 checksum and byte size.
-- The request also mirrors chef/restaurant/profile fields, inventory stock, and unlocked achievements into queryable tables.
+- Except for the `backup` slot, the request also mirrors chef/restaurant/profile fields, inventory stock, and unlocked achievements into queryable tables.
+- Signed-in players add `device`, a random ID of the browser, and `base`, the checksum of the save that this one replaces. If another device wrote the stored `auto` save and `base` is not its checksum, nothing is stored and the response is **409** with the code `save_conflict`.
 - Response:
 
 ```json
@@ -173,7 +216,7 @@ Checks level prerequisite, max level, and coins inside a database transaction; d
 
 ### `GET /game/save/?slot=auto`
 
-Returns `{slot, version, game, saved_at, checksum, byte_size}` or **404**.
+Returns `{slot, version, game, saved_at, checksum, byte_size, device}` or **404**.
 
 Saves are private to the token.
 
@@ -260,13 +303,20 @@ General errors:
 {"detail": "Human-readable explanation."}
 ```
 
+Account errors and save conflicts can be told apart by their code:
+
+```json
+{"code": "username_taken", "detail": "That username is taken."}
+```
+
 | Status | Meaning |
 | --- | --- |
 | 200 | OK / idempotent replay |
 | 201 | Created |
 | 400 | Validation or game-rule failure |
 | 401 | Missing/invalid player token |
-| 404 | Save/slot/resource not found |
+| 404 | Save/slot/username/resource not found |
+| 409 | Username taken, or another device has saved since |
 | 429 | Rate limit |
 | 500 | Unexpected server error |
 
@@ -285,7 +335,7 @@ curl http://localhost:7345/api/v1/game/leaderboard/
 
 ## Data & privacy
 
-- The API stores a random player UUID, chef/restaurant display names, game saves, synced orders, daily reports, and leaderboard statistics.
+- The API stores a random player UUID, the username of players who signed up, a random ID of the browser that wrote a save, chef/restaurant display names, game saves, synced orders, daily reports, and leaderboard statistics.
 - No email, password, IP-based profile, or third-party analytics are stored.
-- The public leaderboard reveals only display name, level, stars, order count, average server score, perfect count, and total server coins.
-- Deploying publicly: change `SECRET_KEY` and `POSTGRES_PASSWORD`, keep database ports private, and use HTTPS at your reverse proxy. The provided compose stack publishes only port 7345.
+- The public leaderboard reveals only display name, level, stars, order count, average server score, perfect count, and total server coins. It never reveals usernames, because they open accounts.
+- Deploying publicly: change `SECRET_KEY` and `POSTGRES_PASSWORD`, set `TRUSTED_PROXIES`, keep database ports private, and use HTTPS at your reverse proxy. The provided compose stack publishes only port 7345.

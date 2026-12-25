@@ -30,6 +30,7 @@ services:
       CORS_ALLOWED_ORIGINS: "http://localhost:7345,http://127.0.0.1:7345"
       CSRF_TRUSTED_ORIGINS: "http://localhost:7345,http://127.0.0.1:7345"
       API_THROTTLE_RATE: "2400/hour"
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       GUNICORN_WORKERS: "3"
     depends_on:
       db:

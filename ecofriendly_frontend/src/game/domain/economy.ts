@@ -5,14 +5,18 @@ import type {
   DishEvaluation,
   FlavorKey,
   Grade,
+  LedgerDay,
   LifetimeStats,
   RecipeItemInput,
   RewardContext,
 } from "./types";
+import { GAME_CONFIG } from "./content/baseRules";
+import { OFFICIAL_RULES } from "./configuration/configResolver";
+import type { Ruleset } from "./configuration/configTypes";
+import { combinedTraits } from "./customers";
 import { clamp } from "./flavors";
-import { INGREDIENTS_BY_ID } from "./ingredients";
-import { GAME_CONFIG, starsForReputation } from "./config";
-import { GRADE_LABELS } from "./flavorEngine";
+import { starsForReputation } from "./config";
+import { GRADE_LABELS, gradeForScore } from "./flavorEngine";
 import { t } from "../i18n";
 
 export interface RewardResult {
@@ -26,76 +30,105 @@ export interface RewardResult {
   rejected: boolean;
 }
 
-const DIFFICULTY_BASE: Record<CustomerArchetype["difficulty"], number> = {
-  beginner: 4,
-  intermediate: 9,
-  advanced: 15,
-};
-
 export function calculateOrderReward(
   recipe: RecipeItemInput[],
   evaluation: DishEvaluation,
   context: RewardContext,
+  rules: Ruleset,
 ): RewardResult {
+  rules ??= OFFICIAL_RULES;
+  const { economy, guests, scoring } = rules.params;
+  const { archetype } = context;
+  const traits = combinedTraits(archetype, rules);
+  const tierPay = {
+    beginner: economy.payBeginner,
+    intermediate: economy.payIntermediate,
+    advanced: economy.payAdvanced,
+  };
   let ingredientCost = 0;
   let rarityTotal = 0;
   let itemCount = 0;
+  let ingredientBonus = 0;
   for (const item of recipe) {
-    const ingredient = INGREDIENTS_BY_ID[item.ingredientId];
+    const ingredient = rules.ingredientById[item.ingredientId];
     if (!ingredient) continue;
     ingredientCost += ingredient.cost * item.quantity;
-    rarityTotal += ingredient.rarity;
+    rarityTotal += ingredient.rarity * (ingredient.rarityMultiplier ?? 1);
+    ingredientBonus += ingredient.rewardBonus ?? 0;
     itemCount += 1;
   }
   const avgRarity = itemCount > 0 ? rarityTotal / itemCount : 1;
 
   const basePrice = Math.round(
-    12 +
-      ingredientCost * 0.75 +
-      DIFFICULTY_BASE[context.archetype.difficulty] +
-      avgRarity * 2,
+    (economy.basePay +
+      ingredientCost * economy.ingredientPay +
+      tierPay[archetype.difficulty] +
+      avgRarity * economy.rarityPay +
+      ingredientBonus) *
+      economy.spending *
+      traits.spending,
   );
-  const scoreMultiplier = 0.5 + evaluation.score / 100;
-  const qualityMultiplier = 0.92 + (evaluation.calculation.quality - 0.85) * 0.45;
+  const scoreMultiplier = economy.scoreFloor + evaluation.score / 100;
+  const qualityMultiplier =
+    economy.qualityBase + (evaluation.calculation.quality - 0.85) * economy.qualityRange;
   const patienceRatio = clamp(
     context.patienceMax > 0 ? context.patienceRemaining / context.patienceMax : 0,
     0,
     1,
   );
-  const patienceMultiplier = 0.7 + patienceRatio * 0.45;
-  const eventMultiplier = context.event?.rewardMultiplier ?? 1;
+  const patienceMultiplier = economy.patienceFloor + patienceRatio * economy.patienceRange;
+  const eventMultiplier = context.modifiers?.rewards ?? context.event?.rewardMultiplier ?? 1;
   const seasonalMultiplier =
     context.seasonalIngredientIds?.some((id) =>
       recipe.some((item) => item.ingredientId === id),
     )
-      ? 1.08
+      ? economy.seasonalPay
+      : 1;
+  const perfect = evaluation.score >= scoring.perfect;
+  const requestPay =
+    context.request && recipe.some((item) => item.ingredientId === context.request)
+      ? 1 + guests.requestPay
       : 1;
 
   let coins = Math.round(
     basePrice *
       scoreMultiplier *
-      Math.max(0.7, qualityMultiplier) *
+      Math.max(economy.qualityFloor, qualityMultiplier) *
       patienceMultiplier *
-      context.archetype.tipMultiplier *
+      archetype.tipMultiplier *
       eventMultiplier *
       seasonalMultiplier *
       context.rewardMultiplier *
-      context.difficultyReward,
+      context.difficultyReward *
+      requestPay *
+      (perfect ? traits.perfectPay : 1) *
+      economy.revenue,
   );
 
-  const perfectBonus =
-    evaluation.score >= 95 ? Math.round(basePrice * 0.2) + 6 : 0;
+  const perfectBonus = perfect
+    ? Math.round((Math.round(basePrice * economy.perfectShare) + economy.perfectFlat) * economy.revenue)
+    : 0;
   coins += perfectBonus;
 
   let rejected = false;
-  if (evaluation.score < 25) {
+  if (evaluation.score < scoring.poor) {
     coins = 0;
     rejected = true;
-  } else if (evaluation.score < 45) {
-    coins = Math.round(coins * 0.55);
+  } else if (evaluation.score < scoring.meh) {
+    coins = Math.round(coins * economy.poorShare);
   }
+  if (archetype.budget) coins = Math.min(coins, archetype.budget);
 
-  const tip = evaluation.score >= 45 ? Math.round(coins * 0.08) : 0;
+  const tip =
+    evaluation.score >= scoring.meh
+      ? Math.round(
+          coins *
+            economy.tipRate *
+            traits.tip *
+            (1 + (context.loyalty ?? 0) * guests.loyaltyTip) *
+            (context.modifiers?.tips ?? 1),
+        )
+      : 0;
 
   return {
     coins: Math.max(0, coins),
@@ -109,44 +142,29 @@ export function calculateOrderReward(
   };
 }
 
-const BASE_REPUTATION: Record<Grade, number> = {
-  perfect: 12,
-  great: 8,
-  good: 5,
-  meh: 1,
-  poor: -2,
-  terrible: -6,
-};
-
 export function reputationForGrade(
   grade: Grade,
   archetype: CustomerArchetype,
   multiplier: number,
+  rules: Ruleset,
 ): number {
-  let value = BASE_REPUTATION[grade];
-  if (archetype.special && value > 0) value += 1;
-  if (value > 0) value = Math.round(value * multiplier);
-  return value;
+  rules ??= OFFICIAL_RULES;
+  const { reputation, difficulty } = rules.params;
+  const impact = combinedTraits(archetype, rules).reputation;
+  let value = reputation[grade];
+  if (archetype.special && value > 0) value += reputation.special;
+  if (value > 0) return Math.round(value * multiplier * impact);
+  return Math.round(value * difficulty.reputationPenalty * impact);
 }
 
-export function reputationPenaltyForLostCustomer(): number {
-  return -4;
+export function reputationPenaltyForLostCustomer(rules: Ruleset): number {
+  rules ??= OFFICIAL_RULES;
+  const { reputation, difficulty } = rules.params;
+  return -Math.round(reputation.lostGuest * difficulty.reputationPenalty);
 }
 
-export function satisfactionRating(score: number): string {
-  return GRADE_LABELS[
-    score >= 95
-      ? "perfect"
-      : score >= 80
-        ? "great"
-        : score >= 65
-          ? "good"
-          : score >= 45
-            ? "meh"
-            : score >= 25
-              ? "poor"
-              : "terrible"
-  ];
+export function satisfactionRating(score: number, rules: Ruleset): string {
+  return GRADE_LABELS[gradeForScore(score, rules)];
 }
 
 export function createEmptyDaily(): DailyStats {
@@ -195,11 +213,23 @@ export function createEmptyLifetime(): LifetimeStats {
   };
 }
 
-export function ecoScoreForDay(daily: DailyStats): number {
+/** Sourcing behind a day's dishes. Only configured games measure it. */
+export interface Sourcing {
+  averageImpact: number;
+  localShare: number;
+}
+
+export function ecoScoreForDay(daily: DailyStats, rules: Ruleset, sourcing?: Sourcing): number {
+  rules ??= OFFICIAL_RULES;
+  const { sustainability } = rules.params;
   const served = Math.max(1, daily.served);
   const wasteRatio = daily.waste / served;
-  const base = 92 - wasteRatio * 22 - daily.failed * 4;
-  return Math.round(clamp(base, 0, 100));
+  const base =
+    sustainability.base - wasteRatio * sustainability.waste - daily.failed * sustainability.lost;
+  const sourced = sourcing
+    ? sourcing.localShare * sustainability.local - sourcing.averageImpact * sustainability.impact
+    : 0;
+  return Math.round(clamp(base + sourced, 0, 100));
 }
 
 export interface DailyReportInput {
@@ -209,17 +239,35 @@ export interface DailyReportInput {
   reputationAfter: number;
   eventTitle: string;
   stars: number;
+  /** Bookkeeping of a configured game, which replaces the simple totals. */
+  finance?: LedgerDay;
+  sourcing?: Sourcing;
 }
 
-export function buildDailyReport(input: DailyReportInput): DailyReport {
+/** Operating result of one ledger day, before one-off investments. */
+export function ledgerTotals(entry: LedgerDay): { income: number; costs: number; profit: number } {
+  const income = entry.sales + entry.tips + entry.otherIncome;
+  const costs =
+    entry.ingredients +
+    entry.salaries +
+    entry.rent +
+    entry.utilities +
+    entry.maintenance +
+    entry.operating +
+    entry.taxes;
+  return { income, costs, profit: income - costs };
+}
+
+export function buildDailyReport(input: DailyReportInput, rules: Ruleset): DailyReport {
   const daily = input.daily;
-  const expenses = daily.ingredientExpenses + daily.salaries;
-  const profit = daily.revenue - expenses;
+  const totals = input.finance ? ledgerTotals(input.finance) : null;
+  const expenses = totals ? totals.costs : daily.ingredientExpenses + daily.salaries;
+  const profit = totals ? totals.profit : daily.revenue - expenses;
   const avgSatisfaction =
     daily.satisfactionCount > 0
       ? Math.round((daily.satisfactionSum / daily.satisfactionCount) * 10) / 10
       : 0;
-  const ecoScore = ecoScoreForDay(daily);
+  const ecoScore = ecoScoreForDay(daily, rules, input.sourcing);
   const notes: string[] = [];
 
   if (daily.served === 0) {
@@ -255,7 +303,14 @@ export function buildDailyReport(input: DailyReportInput): DailyReport {
   }
 
   if (ecoScore >= 85) notes.push(t("The kitchen ran clean and green today."));
-  if (profit < 0) notes.push(t("The day ended in the red. Ingredient costs ate into the till."));
+  if (profit < 0) {
+    const runningCosts = input.finance ? expenses - input.finance.ingredients - input.finance.taxes : 0;
+    notes.push(
+      input.finance && runningCosts > input.finance.ingredients
+        ? t("The day ended in the red. Running costs ate into the till.")
+        : t("The day ended in the red. Ingredient costs ate into the till."),
+    );
+  }
   if (input.reputationAfter > input.reputationBefore) {
     notes.push(t("Word is spreading. The neighborhood likes what you are cooking."));
   } else if (input.reputationAfter < input.reputationBefore) {
@@ -284,6 +339,7 @@ export function buildDailyReport(input: DailyReportInput): DailyReport {
     notes: notes.slice(0, 4),
     star: input.stars,
     completedAt: new Date().toISOString(),
+    ...(input.finance ? { finance: input.finance } : {}),
   };
 }
 
@@ -295,10 +351,16 @@ export function priceForQuantity(unitCost: number, quantity: number): number {
   return unitCost * quantity;
 }
 
-export function marketBulkPrice(unitCost: number, quantity: number): number {
-  const raw = unitCost * quantity;
-  const discount = quantity >= 10 ? 0.9 : quantity >= 5 ? 0.95 : 1;
-  return Math.max(1, Math.round(raw * discount));
+/** Share of the list price paid when buying this many units at once. */
+export function bulkFactor(quantity: number, rules: Ruleset): number {
+  rules ??= OFFICIAL_RULES;
+  const { market } = rules.params;
+  if (quantity >= market.bulkLargeAt) return market.bulkLargePrice;
+  return quantity >= market.bulkSmallAt ? market.bulkSmallPrice : 1;
+}
+
+export function marketBulkPrice(unitCost: number, quantity: number, rules: Ruleset): number {
+  return Math.max(1, Math.round(unitCost * quantity * bulkFactor(quantity, rules)));
 }
 
 export function wasteWeightForRecipe(recipe: RecipeItemInput[]): number {
@@ -326,8 +388,8 @@ export function flavorFocusForReport(
   return sorted[0];
 }
 
-export function starsForDay(avgSatisfaction: number, reputation: number): number {
-  const restaurantStars = starsForReputation(reputation);
+export function starsForDay(avgSatisfaction: number, reputation: number, rules: Ruleset): number {
+  const restaurantStars = starsForReputation(reputation, rules);
   const serviceStars =
     avgSatisfaction >= 92
       ? 5

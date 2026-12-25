@@ -8,17 +8,27 @@ import {
   xpProgress,
 } from "../../domain/config";
 import {
-  EMPLOYEES,
-  UPGRADES,
+  employeeHireCost,
   employeeSalary,
   employeeTrainingCost,
   totalDailySalaries,
+  trainingDaysLeft,
   upgradeCost,
 } from "../../domain/upgrades";
-import { ACHIEVEMENTS } from "../../domain/achievements";
+import { employeeAbilityText, upgradeEffectText } from "../../domain/effectText";
+import { canAfford } from "../../domain/market";
+import { ACHIEVEMENT_METRICS } from "../../domain/configuration/contentSchema";
+import type { AchievementMetric } from "../../domain/types";
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import type { IconName } from "../../sprites/icons";
+import { StaffPortrait, hasPortrait } from "../../sprites/sprites";
+import { useRules } from "../../hooks/useRules";
+import { StarWall } from "./StarWall";
 import { t } from "../../i18n";
+
+/** Profiles can move a goal, and the official text would then name the wrong number. */
+const metricName = (metric: AchievementMetric) =>
+  t(ACHIEVEMENT_METRICS.find(([id]) => id === metric)?.[1] ?? metric);
 
 function StatTile({
   icon,
@@ -55,24 +65,31 @@ export function ReputationPanel() {
   const hireEmployee = useGameStore((state) => state.hireEmployee);
   const trainEmployee = useGameStore((state) => state.trainEmployee);
   const [showAllAchievements, setShowAllAchievements] = useState(false);
+  const rules = useRules();
 
   if (!progress) return null;
-  const xp = xpProgress(progress.reputation, progress.level);
-  const star = starProgress(progress.reputation);
-  const nextLevelRep = reputationForNextLevel(progress.level);
+  const xp = xpProgress(progress.reputation, progress.level, rules);
+  const star = starProgress(progress.reputation, rules);
+  const nextLevelRep = reputationForNextLevel(progress.level, rules);
   const avgSatisfaction =
     progress.stats.satisfactionCount > 0
       ? Math.round(
           (progress.stats.satisfactionSum / progress.stats.satisfactionCount) * 10,
         ) / 10
       : 0;
-  const salaries = totalDailySalaries(progress);
-  const unlockedAchievements = ACHIEVEMENTS.filter((achievement) =>
+  const salaries = totalDailySalaries(progress, rules);
+  const { achievements, upgrades } = rules;
+  // A hired employee stays listed even after their role was retired.
+  const employees = [
+    ...rules.employees,
+    ...Object.keys(progress.employees).flatMap((id) =>
+      rules.employeeById[id]?.enabled === false ? [rules.employeeById[id]] : [],
+    ),
+  ];
+  const unlockedAchievements = achievements.filter((achievement) =>
     progress.achievements.includes(achievement.id),
   );
-  const shownAchievements = showAllAchievements
-    ? ACHIEVEMENTS
-    : ACHIEVEMENTS.slice(0, 8);
+  const shownAchievements = showAllAchievements ? achievements : achievements.slice(0, 8);
   const dailyProfit = progress.daily.revenue - progress.daily.expenses;
 
   return (
@@ -89,7 +106,7 @@ export function ReputationPanel() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <h3 className="font-arcade text-[0.6rem] text-cream-100">
-                {levelTitle(progress.level)}
+                {levelTitle(progress.level, rules)}
               </h3>
               <span className="text-[0.55rem] text-cream-300/40">
                 {t("Level {level} · {reputation} reputation", {
@@ -155,7 +172,11 @@ export function ReputationPanel() {
           icon="star"
           label={t("Perfect")}
           value={String(progress.stats.perfect)}
-          hint={t("Dishes scoring 95 or more")}
+          hint={
+            rules.params.scoring.perfect === 95
+              ? t("Dishes scoring 95 or more")
+              : t("Dishes scoring {score} or more", { score: rules.params.scoring.perfect })
+          }
           color="#ffc857"
         />
         <StatTile
@@ -204,7 +225,13 @@ export function ReputationPanel() {
           icon="clock"
           label={t("Fast plates")}
           value={String(progress.stats.fastServes)}
-          hint={t("Dishes served before patience fell below 80%")}
+          hint={
+            rules.params.service.fastServe === 0.8
+              ? t("Dishes served before patience fell below 80%")
+              : t("Dishes served before patience fell below {percent}%", {
+                  percent: Math.round(rules.params.service.fastServe * 100),
+                })
+          }
           color="#a5e6e0"
         />
       </div>
@@ -215,20 +242,20 @@ export function ReputationPanel() {
           {t("Restaurant upgrades")}
           <span className="ml-auto text-[0.5rem] font-normal text-cream-300/35">
             {t("{started}/{total} started", {
-              started: UPGRADES.filter(
+              started: upgrades.filter(
                 (upgrade) => (progress.upgrades[upgrade.id] ?? 0) > 0,
               ).length,
-              total: UPGRADES.length,
+              total: upgrades.length,
             })}
           </span>
         </summary>
         <div className="space-y-1 border-t border-white/5 p-1.5">
-          {UPGRADES.map((upgrade) => {
+          {upgrades.map((upgrade) => {
             const level = progress.upgrades[upgrade.id] ?? 0;
             const maxed = level >= upgrade.maxLevel;
             const locked = progress.level < upgrade.prerequisiteLevel;
-            const cost = upgradeCost(upgrade, level);
-            const affordable = progress.coins >= cost;
+            const cost = upgradeCost(upgrade, level, rules);
+            const affordable = canAfford(progress, cost, rules);
             return (
               <div
                 key={upgrade.id}
@@ -264,7 +291,7 @@ export function ReputationPanel() {
                     )}
                   </div>
                   <div className="text-[0.5rem] leading-snug text-cream-300/40">
-                    {upgrade.effectText}
+                    {upgradeEffectText(upgrade, rules)}
                   </div>
                 </div>
                 <button
@@ -306,7 +333,7 @@ export function ReputationPanel() {
           <span className="ml-auto text-[0.5rem] font-normal text-cream-300/35">
             {t("{hired}/{total} hired", {
               hired: Object.keys(progress.employees).length,
-              total: EMPLOYEES.length,
+              total: Math.min(employees.length, rules.params.restaurant.staffCapacity),
             })}
             {salaries > 0
               ? ` · ${t("{cost}/day", { cost: formatCoins(salaries) })}`
@@ -317,15 +344,16 @@ export function ReputationPanel() {
           <p className="px-0.5 text-[0.5rem] leading-snug text-cream-300/35">
             {t("Salaries are paid at closing. Assigning the right people gives you more room to focus on flavor.")}
           </p>
-          {EMPLOYEES.map((employee) => {
+          {employees.map((employee) => {
             const state = progress.employees[employee.id];
             const hired = Boolean(state);
             const locked = progress.level < employee.prerequisiteLevel;
             const maxed = hired && state.level >= employee.maxLevel;
             const cost = hired
-              ? employeeTrainingCost(employee, state.level)
-              : employee.hireCost;
-            const affordable = progress.coins >= cost;
+              ? employeeTrainingCost(employee, state.level, rules)
+              : employeeHireCost(employee, rules);
+            const daysLeft = hired && !maxed ? trainingDaysLeft(employee, state) : 0;
+            const affordable = canAfford(progress, cost, rules) && daysLeft === 0;
             return (
               <div
                 key={employee.id}
@@ -337,7 +365,7 @@ export function ReputationPanel() {
                   className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center border border-black/40 text-[0.55rem] font-bold"
                   style={{ color: employee.accent, background: `${employee.accent}12` }}
                 >
-                  {employee.name.slice(0, 1)}
+                  {hasPortrait(employee) ? <StaffPortrait employee={employee} size={18} /> : employee.name.slice(0, 1)}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1">
@@ -370,12 +398,14 @@ export function ReputationPanel() {
                     )}
                   </div>
                   <div className="text-[0.5rem] leading-snug text-cream-300/40">
-                    {hired ? employee.ability : employee.description}
+                    {hired || !employee.description
+                      ? employeeAbilityText(employee, rules)
+                      : employee.description}
                   </div>
                   {hired && (
                     <div className="text-[0.46rem] text-cream-300/30">
                       {t("Salary {salary}/day · level {level}", {
-                        salary: employeeSalary(employee, state.level),
+                        salary: employeeSalary(employee, state.level, rules),
                         level: state.level,
                       })}
                     </div>
@@ -397,12 +427,16 @@ export function ReputationPanel() {
                         ? t("Requires restaurant level {level}", {
                             level: employee.prerequisiteLevel,
                           })
-                        : hired
-                          ? t("Train to level {level} for {cost} coins", {
-                              level: state.level + 1,
-                              cost,
+                        : daysLeft > 0
+                          ? t("{count} more days of work before the next training", {
+                              count: daysLeft,
                             })
-                          : t("Hire for {cost} coins", { cost })
+                          : hired
+                            ? t("Train to level {level} for {cost} coins", {
+                                level: state.level + 1,
+                                cost,
+                              })
+                            : t("Hire for {cost} coins", { cost })
                   }
                 >
                   {maxed ? (
@@ -420,53 +454,61 @@ export function ReputationPanel() {
         </div>
       </details>
 
-      <details className="mt-1.5 border border-white/10 bg-black/10">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2 py-1.5 text-[0.64rem] font-bold text-cream-100/80 hover:bg-white/[0.03]">
-          <PixelIcon name="trophy" size={10} className="text-plum-300" />
-          {t("Achievements")}
-          <span className="ml-auto text-[0.5rem] font-normal text-cream-300/35">
-            {unlockedAchievements.length}/{ACHIEVEMENTS.length}
-          </span>
-        </summary>
-        <div className="grid grid-cols-3 gap-1 border-t border-white/5 p-1.5">
-          {shownAchievements.map((achievement) => {
-            const unlocked = progress.achievements.includes(achievement.id);
-            return (
-              <div
-                key={achievement.id}
-                className={`flex items-center gap-1 border px-1 py-1 ${
-                  unlocked
-                    ? "border-ember-400/25 bg-ember-400/[0.07]"
-                    : "border-white/5 bg-black/10 opacity-45"
-                }`}
-                title={`${achievement.name}: ${achievement.description}`}
-              >
-                <PixelIcon
-                  name={achievement.icon}
-                  size={10}
-                  className={unlocked ? "text-ember-300" : "text-cream-300/35"}
-                />
-                <span className="truncate text-[0.48rem] leading-tight text-cream-200/70">
-                  {achievement.name}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        {ACHIEVEMENTS.length > 8 && (
-          <div className="px-1.5 pb-1.5 text-right">
-            <button
-              type="button"
-              onClick={() => setShowAllAchievements((value) => !value)}
-              className="text-[0.5rem] text-ember-300/70 hover:text-ember-300"
-            >
-              {showAllAchievements
-                ? t("Show fewer")
-                : t("Show all {count}", { count: ACHIEVEMENTS.length })}
-            </button>
+      <StarWall />
+
+      {rules.params.progression.achievements && (
+        <details className="mt-1.5 border border-white/10 bg-black/10">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2 py-1.5 text-[0.64rem] font-bold text-cream-100/80 hover:bg-white/[0.03]">
+            <PixelIcon name="trophy" size={10} className="text-plum-300" />
+            {t("Achievements")}
+            <span className="ml-auto text-[0.5rem] font-normal text-cream-300/35">
+              {unlockedAchievements.length}/{achievements.length}
+            </span>
+          </summary>
+          <div className="grid grid-cols-3 gap-1 border-t border-white/5 p-1.5">
+            {shownAchievements.map((achievement) => {
+              const unlocked = progress.achievements.includes(achievement.id);
+              return (
+                <div
+                  key={achievement.id}
+                  className={`flex items-center gap-1 border px-1 py-1 ${
+                    unlocked
+                      ? "border-ember-400/25 bg-ember-400/[0.07]"
+                      : "border-white/5 bg-black/10 opacity-45"
+                  }`}
+                  title={`${achievement.name}: ${
+                      achievement.adjusted
+                        ? `${metricName(achievement.metric)} ≥ ${achievement.target}`
+                        : achievement.description
+                    }`}
+                >
+                  <PixelIcon
+                    name={achievement.icon}
+                    size={10}
+                    className={unlocked ? "text-ember-300" : "text-cream-300/35"}
+                  />
+                  <span className="truncate text-[0.48rem] leading-tight text-cream-200/70">
+                    {achievement.name}
+                  </span>
+                </div>
+              );
+            })}
           </div>
-        )}
-      </details>
+          {achievements.length > 8 && (
+            <div className="px-1.5 pb-1.5 text-right">
+              <button
+                type="button"
+                onClick={() => setShowAllAchievements((value) => !value)}
+                className="text-[0.5rem] text-ember-300/70 hover:text-ember-300"
+              >
+                {showAllAchievements
+                  ? t("Show fewer")
+                  : t("Show all {count}", { count: achievements.length })}
+              </button>
+            </div>
+          )}
+        </details>
+      )}
 
       <div className="h-2" />
     </div>

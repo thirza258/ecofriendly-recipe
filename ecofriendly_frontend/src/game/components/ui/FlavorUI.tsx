@@ -1,9 +1,9 @@
 import type { FlavorKey, FlavorTarget, FlavorVector, Grade } from "../../domain/types";
-import { FLAVORS, FLAVOR_ORDER } from "../../domain/flavors";
-import { GRADE_COLORS, GRADE_LABELS } from "../../domain/flavorEngine";
+import { GRADE_COLORS, GRADE_LABELS, gradeForScore } from "../../domain/flavorEngine";
 import { targetFocusFlavors, targetMidpoint } from "../../domain/orders";
 import { FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
 
 export function FlavorPips({
@@ -17,11 +17,12 @@ export function FlavorPips({
   size?: number;
   showNumber?: boolean;
 }) {
-  const color = FLAVORS[flavor].color;
+  const { flavors } = useRules();
+  const color = flavors[flavor].color;
   return (
     <span
       className="inline-flex items-center gap-0.5"
-      aria-label={t("{flavor}: {value} of 5", { flavor: FLAVORS[flavor].label, value })}
+      aria-label={t("{flavor}: {value} of 5", { flavor: flavors[flavor].label, value })}
     >
       {Array.from({ length: 5 }, (_, index) => (
         <span
@@ -57,7 +58,7 @@ export function FlavorRow({
   showNumbers?: boolean;
   compact?: boolean;
 }) {
-  const meta = FLAVORS[flavor];
+  const meta = useRules().flavors[flavor];
   const showTarget = Boolean(target && target.weight >= 0.6);
   return (
     <div className="flex items-center gap-1.5" aria-label={t("{flavor}: {value} of 5", { flavor: meta.label, value })}>
@@ -69,7 +70,7 @@ export function FlavorRow({
           compact ? "w-7 text-[0.55rem]" : "w-9 text-[0.62rem]"
         } font-bold uppercase tracking-wide`}
       >
-        {compact ? meta.short : meta.label}
+        {compact ? (meta.renamed ? meta.short : t(meta.short)) : meta.label}
       </span>
       <div className={`meter-track relative flex-1 ${compact ? "h-1.5" : ""}`}>
         <div
@@ -118,9 +119,10 @@ export function FlavorRows({
   compact?: boolean;
   className?: string;
 }) {
+  const { visibleFlavors } = useRules();
   return (
     <div className={`grid gap-y-1 ${compact ? "gap-x-2" : "gap-x-3"} ${className}`}>
-      {FLAVOR_ORDER.map((flavor) => (
+      {visibleFlavors.map((flavor) => (
         <FlavorRow
           key={flavor}
           flavor={flavor}
@@ -145,12 +147,15 @@ export function TargetFlavorChips({
   size?: number;
   limit?: number;
 }) {
-  const focus = targetFocusFlavors(target, 0.6);
+  const rules = useRules();
+  const focus = targetFocusFlavors(target, 0.6).filter((flavor) =>
+    rules.visibleFlavors.includes(flavor),
+  );
   const shown = limit ? focus.slice(0, limit) : focus;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {shown.map((flavor) => {
-        const meta = FLAVORS[flavor];
+        const meta = rules.flavors[flavor];
         const range = target[flavor];
         return (
           <span
@@ -218,19 +223,7 @@ export function GradeStamp({
 }
 
 export function MatchBadge({ score }: { score: number }) {
-  const grade: Grade =
-    score >= 95
-      ? "perfect"
-      : score >= 80
-        ? "great"
-        : score >= 65
-          ? "good"
-          : score >= 45
-            ? "meh"
-            : score >= 25
-              ? "poor"
-              : "terrible";
-  const color = GRADE_COLORS[grade];
+  const color = GRADE_COLORS[gradeForScore(score, useRules())];
   return (
     <div className="flex items-center gap-1.5">
       <span className="text-[0.6rem] uppercase tracking-wider text-cream-300/60">
@@ -254,7 +247,8 @@ export function FlavorSummary({
   flavors: FlavorVector;
   compact?: boolean;
 }) {
-  const ranked = FLAVOR_ORDER.filter((flavor) => flavors[flavor] >= 2).sort(
+  const rules = useRules();
+  const ranked = rules.visibleFlavors.filter((flavor) => flavors[flavor] >= 2).sort(
     (a, b) => flavors[b] - flavors[a],
   );
   if (ranked.length === 0) {
@@ -269,14 +263,14 @@ export function FlavorSummary({
             compact ? "text-[0.58rem]" : "text-[0.65rem]"
           }`}
           style={{
-            color: FLAVORS[flavor].color,
-            borderColor: `${FLAVORS[flavor].color}44`,
-            background: `${FLAVORS[flavor].color}0f`,
+            color: rules.flavors[flavor].color,
+            borderColor: `${rules.flavors[flavor].color}44`,
+            background: `${rules.flavors[flavor].color}0f`,
             borderRadius: 2,
           }}
         >
           <FlavorIcon flavor={flavor} size={9} />
-          {FLAVORS[flavor].label} {flavors[flavor]}
+          {rules.flavors[flavor].label} {flavors[flavor]}
         </span>
       ))}
     </div>
@@ -284,6 +278,7 @@ export function FlavorSummary({
 }
 
 export function TargetRangeText({ target }: { target: FlavorTarget }) {
+  const rules = useRules();
   const focus = targetFocusFlavors(target, 0.8);
   return (
     <span className="text-[0.65rem] text-cream-300/60">
@@ -291,7 +286,7 @@ export function TargetRangeText({ target }: { target: FlavorTarget }) {
         .map((flavor) => {
           const range = target[flavor];
           const mid = targetMidpoint(range);
-          return `${FLAVORS[flavor].label} ${range.min}–${range.max} (≈${mid})`;
+          return `${rules.flavors[flavor].label} ${range.min}–${range.max} (≈${mid})`;
         })
         .join(" · ")}
     </span>

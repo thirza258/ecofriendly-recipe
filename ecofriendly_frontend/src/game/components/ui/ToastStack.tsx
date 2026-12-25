@@ -41,12 +41,16 @@ const TONE_STYLES: Record<
 export function ToastStack() {
   const toasts = useGameStore((state) => state.toasts);
   const dismiss = useGameStore((state) => state.dismissToast);
+  // The editors keep "Undo" at the top right, so messages appear above their footer.
+  const editing = useGameStore((state) => state.screen === "studio" || state.screen === "scenarios");
 
   if (toasts.length === 0) return null;
 
   return (
     <div
-      className="pointer-events-none fixed right-2 top-2 z-[90] flex w-[min(92vw,22rem)] flex-col gap-2 sm:right-3 sm:top-3"
+      className={`pointer-events-none fixed right-2 z-[90] flex w-[min(92vw,22rem)] flex-col gap-2 sm:right-3 ${
+        editing ? "bottom-28 sm:bottom-16" : "top-2 sm:top-3"
+      }`}
       aria-live="polite"
       aria-atomic="false"
     >

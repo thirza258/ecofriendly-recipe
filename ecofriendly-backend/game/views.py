@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, F, Max, Q, Sum
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .catalogs import FLAVORS, GAME_CONFIG, get_config, load_catalogs
@@ -22,6 +23,7 @@ from .models import (
     IngredientStock,
     Order,
     OrderIngredient,
+    Player,
     PlayerAchievement,
     PlayerProfile,
     PlayerUpgrade,
@@ -42,6 +44,7 @@ from .serializers import (
     SaveEnvelopeSerializer,
     SaveSerializer,
     UpgradeSerializer,
+    UsernameSerializer,
 )
 
 class PublicView(APIView):
@@ -186,6 +189,80 @@ class CustomerListView(PublicView):
         return Response(CustomerSerializer(queryset, many=True).data)
 
 
+def read_username(request) -> str | None:
+    serializer = UsernameSerializer(data=request.data)
+    return serializer.validated_data["username"] if serializer.is_valid() else None
+
+
+def refuse(code: str, detail: str, http_status: int) -> Response:
+    """An error the game tells apart by its code. The text is for people reading the API."""
+    return Response({"code": code, "detail": detail}, status=http_status)
+
+
+INVALID_USERNAME = (
+    "invalid_username",
+    "A username has 3 to 20 characters: letters from a to z, digits, hyphens, or underscores.",
+    status.HTTP_400_BAD_REQUEST,
+)
+
+
+class SignUpView(PlayerView):
+    """Give the anonymous player of this browser a username. Everything they have stays."""
+
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
+    throttle_scope = "account"
+
+    def post(self, request):
+        username = read_username(request)
+        if username is None:
+            return refuse(*INVALID_USERNAME)
+        player = request.player
+        created = False
+        if player.username is None:
+            try:
+                with transaction.atomic():
+                    # Only one of two simultaneous requests may name the player.
+                    created = bool(
+                        Player.objects.filter(pk=player.pk, username=None).update(username=username)
+                    )
+            except IntegrityError:
+                return refuse("username_taken", "That username is taken.", status.HTTP_409_CONFLICT)
+            player.refresh_from_db(fields=["username"])
+        # The answer to an earlier try may have been lost on the way, so the same name is fine.
+        if player.username != username:
+            return refuse(
+                "already_signed_up", "This player already has a username.", status.HTTP_409_CONFLICT
+            )
+        return Response(
+            {"token": str(player.token), "username": username},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class SignInView(PublicView):
+    """Open the account behind a username. There is no password: the name is the key."""
+
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
+    throttle_scope = "account"
+
+    def post(self, request):
+        username = read_username(request)
+        if username is None:
+            return refuse(*INVALID_USERNAME)
+        player = Player.objects.filter(username=username).first()
+        if not player:
+            return refuse("unknown_username", "Nobody has that username.", status.HTTP_404_NOT_FOUND)
+        save = GameSave.objects.filter(player=player, slot="auto").first()
+        return Response(
+            {
+                "token": str(player.token),
+                "username": username,
+                # Part of the answer, so that "no save yet" cannot be mistaken for a failed request.
+                "save": SaveEnvelopeSerializer(save).data if save else None,
+            }
+        )
+
+
 class SaveView(PlayerView):
     def get(self, request):
         slot = request.query_params.get("slot", "auto")
@@ -207,6 +284,24 @@ class SaveView(PlayerView):
         serializer = SaveSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        # A signed-in player may have several devices. One of them must not replace
+        # what another one saved since, unless it says that it knows that save.
+        stored = (
+            GameSave.objects.select_for_update()
+            .filter(player=request.player, slot=data["slot"])
+            .first()
+        )
+        if (
+            data["slot"] == "auto"
+            and stored
+            and stored.device not in ("", data["device"])
+            and stored.checksum != data["base"]
+        ):
+            return refuse(
+                "save_conflict",
+                "Another device has saved this restaurant since.",
+                status.HTTP_409_CONFLICT,
+            )
         save, _ = GameSave.objects.update_or_create(
             player=request.player,
             slot=data["slot"],
@@ -215,14 +310,17 @@ class SaveView(PlayerView):
                 "payload": data["payload"],
                 "checksum": data["checksum"],
                 "byte_size": data["byte_size"],
+                "device": data["device"],
             },
         )
-        sync_save_snapshot(
-            request.player,
-            request.profile,
-            request.restaurant,
-            data["payload"],
-        )
+        # A backup is not the restaurant the player is running.
+        if data["slot"] != "backup":
+            sync_save_snapshot(
+                request.player,
+                request.profile,
+                request.restaurant,
+                data["payload"],
+            )
         return Response(
             {
                 "slot": save.slot,
@@ -478,12 +576,17 @@ class EmployeeListView(PublicView):
 
 class AchievementListView(PlayerView):
     def get(self, request):
-        achievements = Achievement.objects.all()
-        serializer = AchievementSerializer(
-            achievements, many=True, context={"player": request.player}
+        unlocked = set(
+            PlayerAchievement.objects.filter(player=request.player).values_list(
+                "achievement_id", flat=True
+            )
         )
-        unlocked = sum(1 for item in serializer.data if item["unlocked"])
-        return Response({"unlocked": unlocked, "total": len(serializer.data), "achievements": serializer.data})
+        achievements = AchievementSerializer(
+            Achievement.objects.all(), many=True, context={"unlocked": unlocked}
+        ).data
+        return Response(
+            {"unlocked": len(unlocked), "total": len(achievements), "achievements": achievements}
+        )
 
 
 class StatisticsView(PlayerView):
@@ -514,6 +617,11 @@ class StatisticsView(PlayerView):
 
 
 class LeaderboardView(PublicView):
+    """Ranks players by orders the server scored itself.
+
+    Level and stars follow from the reputation of those orders. The profile is no
+    source for them, because uploaded saves write to it.
+    """
 
     def get(self, request):
         rows = (
@@ -522,6 +630,7 @@ class LeaderboardView(PublicView):
                 order_count=Count("id"),
                 average_score=Avg("server_score"),
                 total_coins=Sum("coins_awarded"),
+                total_reputation=Sum("reputation_awarded"),
                 perfects=Count("id", filter=Q(grade="perfect")),
             )
             .order_by("-average_score", "-order_count")[:25]
@@ -537,12 +646,13 @@ class LeaderboardView(PublicView):
             profile = profiles.get(row["player_id"])
             if not profile:
                 continue
+            reputation = max(0, row["total_reputation"] or 0)
             leaderboard.append(
                 {
                     "rank": index,
                     "display_name": profile.player.display_name,
-                    "level": profile.level,
-                    "stars": profile.stars,
+                    "level": level_for_reputation(reputation),
+                    "stars": stars_for_reputation(reputation),
                     "orders": row["order_count"],
                     "average_score": round(row["average_score"] or 0, 1),
                     "perfects": row["perfects"],

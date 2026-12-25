@@ -2,7 +2,8 @@
 
 The canonical gameplay data is shared with the frontend's domain module. The
 JSON fixture under game/data is generated from that module so both sides use
-the same ingredients, customers, upgrades, and achievements.
+the same ingredients, pairings, customers, upgrades, and achievements. Run
+`npm run catalog:backend` in the frontend after changing the game's content.
 """
 
 from __future__ import annotations
@@ -85,34 +86,17 @@ GAME_CONFIG = {
     },
 }
 
-SYNERGIES = [
-    ("fish", "lemon", {"umami": 1, "sour": 1}, "Sea Breeze"),
-    ("fish", "soy_sauce", {"umami": 1}, "Deep Tide"),
-    ("chili", "honey", {"sweet": 1, "spicy": -1}, "Sweet Ember"),
-    ("tomato", "garlic", {"umami": 1, "sweet": 1}, "Garden Glow"),
-    ("lemon", "honey", {"sour": 1, "sweet": 1}, "Honeyed Lemon"),
-    ("mushroom", "soy_sauce", {"umami": 1}, "Forest & Soy"),
-    ("coconut_milk", "chili", {"spicy": -1, "sweet": 1}, "Calm Curry"),
-    ("shrimp", "garlic", {"umami": 1, "salty": 1}, "Shrimp Scampi"),
-    ("tomato", "basil", {"umami": 1, "bitter": -1}, "Summer Garden"),
-    ("beef", "black_pepper", {"umami": 1}, "Pepper Steak"),
-    ("miso", "kombu", {"umami": 2, "salty": -1}, "Tidal Miso"),
-    ("truffle", "mushroom", {"umami": 1}, "Midnight Forest"),
-    ("dark_chocolate", "chili", {"bitter": -1, "sweet": 1}, "Mayan Ember"),
-    ("brie", "honey", {"sweet": 1, "umami": 1}, "Golden Brie"),
-    ("mango", "lime", {"sweet": 1, "sour": -1}, "Tropic Spark"),
-    ("ginger", "honey", {"spicy": -1, "sweet": 1}, "Warm Hearth"),
-    ("aged_vinegar", "honey", {"sour": 1, "sweet": 1}, "Sweet & Sharp"),
-    ("saffron", "butter", {"sweet": 1, "bitter": -1}, "Golden Hour"),
-    ("salmon", "lemon", {"umami": 1, "sour": 1}, "Riverlight"),
-    ("spinach", "butter", {"bitter": -1, "umami": 1}, "Silken Greens"),
-]
-
-
 @lru_cache(maxsize=1)
 def load_catalogs() -> dict:
     with DATA_PATH.open(encoding="utf-8") as handle:
         return json.load(handle)
+
+
+# Pairing rules as (first ingredient, second ingredient, flavor bonus, label).
+SYNERGIES = [
+    (*entry["ingredients"], entry["bonus"], entry["label"])
+    for entry in load_catalogs()["synergies"]
+]
 
 
 def get_config() -> dict:

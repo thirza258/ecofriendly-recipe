@@ -1,8 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAccountStore } from "../stores/accountStore";
 import { useGameStore } from "../stores/gameStore";
 import { useSettingsStore } from "../stores/settingsStore";
+import { CLOUD_ENABLED } from "../services/cloud";
 import { getSaveSummaries } from "../services/saveService";
 import { formatCoins, levelTitle } from "../domain/config";
+import { OFFICIAL_RULES } from "../domain/configuration/configResolver";
 import { CustomerSprite, PixelSprite, getIngredientSprite } from "../sprites/sprites";
 import { DishIcon, IngredientIcon } from "../sprites/food";
 import { INGREDIENTS_BY_ID } from "../domain/ingredients";
@@ -10,6 +13,7 @@ import { PixelIcon, StarRating } from "../sprites/icons";
 import { playSfx } from "../services/audio";
 import { useDocumentTitle } from "../hooks/useEnvironment";
 import type { IconName } from "../sprites/icons";
+import { AccountModal } from "../components/modals/AccountModal";
 import { LeaderboardModal } from "../components/modals/LeaderboardModal";
 import { LANGUAGES, languageInfo, t } from "../i18n";
 
@@ -112,7 +116,7 @@ function MenuButton({
         <PixelIcon name={icon} size={13} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[0.88rem] leading-tight">{t(title)}</span>
+        <span className="block whitespace-normal text-[0.88rem] leading-tight">{t(title)}</span>
         {subtitle && (
           <span
             className={`mt-0.5 block truncate text-[0.58rem] font-normal leading-tight ${
@@ -321,9 +325,15 @@ export function MainMenu() {
   const setCreditsOpen = useGameStore((state) => state.setCreditsOpen);
   const setLoadOpen = useGameStore((state) => state.setLoadOpen);
   const settings = useSettingsStore();
-  const summaries = useMemo(() => getSaveSummaries(), []);
+  const username = useAccountStore((state) => state.username);
+  const saveChanges = useAccountStore((state) => state.changes);
+  const { check, setDialogOpen: setAccountOpen } = useAccountStore.getState();
+  const summaries = useMemo(() => getSaveSummaries(), [saveChanges]); // eslint-disable-line react-hooks/exhaustive-deps
   const auto = summaries.auto ?? summaries.backup;
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+
+  // Coming here is when to pick up what another device has saved.
+  useEffect(() => void check(), [check, username, settings.cloudSync]);
 
   const click = (action: () => void) => {
     playSfx("click");
@@ -349,7 +359,7 @@ export function MainMenu() {
             <span className="flex h-7 w-7 items-center justify-center border-2 border-black bg-ember-500 text-[#2a1a0d] shadow-[0_3px_0_rgba(0,0,0,0.4)]">
               <PixelIcon name="pot" size={15} />
             </span>
-            <span className="hidden font-arcade text-[0.55rem] text-cream-100/90 min-[360px]:inline">
+            <span className="hidden font-arcade text-[0.55rem] text-cream-100/90 min-[460px]:inline">
               DINNERBITS
             </span>
           </div>
@@ -357,6 +367,18 @@ export function MainMenu() {
             {t("a flavor-deduction restaurant game")}
           </span>
           <div className="ml-auto flex items-center gap-1">
+            {CLOUD_ENABLED && (
+              <button
+                type="button"
+                onClick={() => click(() => setAccountOpen(true))}
+                className={`pixel-btn pixel-btn-sm px-1.5 ${username ? "pixel-btn-ghost" : "pixel-btn-tide"}`}
+                title={username ? t("Your Account") : t("Sign In or Sign Up")}
+                aria-label={username ? `${t("Your Account")}: ${username}` : undefined}
+              >
+                <PixelIcon name="user" size={11} />
+                <span className="max-w-[7rem] truncate">{username ?? t("Sign in")}</span>
+              </button>
+            )}
             <select
               value={settings.language}
               onChange={(event) => {
@@ -448,7 +470,7 @@ export function MainMenu() {
                     <div className="flex flex-wrap items-center gap-x-2 text-[0.52rem] text-cream-300/45">
                       <span>{t("Chef {name}", { name: auto.chefName })}</span>
                       <span>{t("· Day {day}", { day: auto.day })}</span>
-                      <span>· {levelTitle(auto.level)}</span>
+                      <span>· {levelTitle(auto.level, OFFICIAL_RULES)}</span>
                     </div>
                   </div>
                   <div className="flex flex-none flex-col items-end">
@@ -515,6 +537,29 @@ export function MainMenu() {
                   variant="ghost"
                   onClick={() => click(() => goToScreen("challenge"))}
                 />
+                <MenuButton
+                  icon="list"
+                  title="Custom Games"
+                  subtitle="Play with your own rules."
+                  variant="ghost"
+                  onClick={() => click(() => goToScreen("custom"))}
+                />
+                <MenuButton
+                  icon="notebook"
+                  title="Scenarios"
+                  subtitle="Play goals or build your own."
+                  variant="ghost"
+                  onClick={() => click(() => goToScreen("scenarios"))}
+                />
+                <div className="sm:col-span-2">
+                  <MenuButton
+                    icon="gear"
+                    title="Configuration Studio"
+                    subtitle="Change almost everything."
+                    variant="ghost"
+                    onClick={() => click(() => goToScreen("studio"))}
+                  />
+                </div>
               </div>
             </div>
 
@@ -581,6 +626,7 @@ export function MainMenu() {
           </span>
         </footer>
       </div>
+      <AccountModal />
       <LeaderboardModal
         open={leaderboardOpen}
         onClose={() => setLeaderboardOpen(false)}

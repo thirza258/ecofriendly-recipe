@@ -11,10 +11,24 @@ import { InfoPanel } from "../components/info/InfoPanel";
 import { EventIntroModal } from "../components/modals/EventIntroModal";
 import { DailyReportModal } from "../components/modals/DailyReportModal";
 import { PauseModal } from "../components/modals/PauseModal";
+import { UnsavedGameDialog } from "../components/run/UnsavedGameDialog";
 import { ServeResultCard } from "../components/ui/ServeResultCard";
+import { onDemand } from "../components/ui/onDemand";
 import { PixelIcon, type IconName } from "../sprites/icons";
 import { playSfx } from "../services/audio";
 import { t } from "../i18n";
+
+// Only scenarios can be won or lost, so Story Mode does not load this.
+const RunResultModal = onDemand("dialog", () => import("../components/run/RunResultModal").then((module) => module.RunResultModal));
+
+const StoryScene = onDemand("dialog", () => import("../components/story/StoryScene").then((module) => module.StoryScene));
+
+/** Get past a scene that could not be loaded. */
+function leaveStory() {
+  const { progress, answerStory, finishStory } = useGameStore.getState();
+  if (progress?.stories?.open?.stage === "offer") answerStory("decline");
+  else finishStory();
+}
 
 type MobilePane = "dining" | "kitchen" | "pantry" | "info";
 
@@ -34,6 +48,8 @@ export function Gameplay() {
   const loadOpen = useGameStore((state) => state.loadOpen);
   const creditsOpen = useGameStore((state) => state.creditsOpen);
   const paused = useGameStore((state) => state.paused);
+  const isRun = useGameStore((state) => state.run !== null);
+  const storyOpen = useGameStore((state) => Boolean(state.progress?.stories?.open));
   const setPaused = useGameStore((state) => state.setPaused);
   const isDesktop = useMediaQuery("(min-width: 1200px)");
   const [pane, setPane] = useState<MobilePane>("dining");
@@ -183,6 +199,9 @@ export function Gameplay() {
       <EventIntroModal />
       <DailyReportModal />
       <ServeResultCard />
+      {isRun && <RunResultModal />}
+      {storyOpen && !eventIntroOpen && !pendingReport && <StoryScene onClose={leaveStory} />}
+      <UnsavedGameDialog />
 
       {activeStation > 0 && !isDesktop && (pane === "pantry" || pane === "info") && (
         <button

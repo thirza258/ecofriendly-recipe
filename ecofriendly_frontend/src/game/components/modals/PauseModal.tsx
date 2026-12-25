@@ -3,7 +3,11 @@ import { useGameStore } from "../../stores/gameStore";
 import { formatDay, formatGameClock } from "../../domain/config";
 import { PixelIcon } from "../../sprites/icons";
 import { ConfirmDialog, Modal } from "../ui/Modal";
+import { onDemand } from "../ui/onDemand";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
+
+const RulesDialog = onDemand("dialog", () => import("../run/RulesDialog").then((module) => module.RulesDialog));
 
 export function PauseModal() {
   const paused = useGameStore((state) => state.paused);
@@ -13,7 +17,10 @@ export function PauseModal() {
   const saveNow = useGameStore((state) => state.saveNow);
   const quitToMenu = useGameStore((state) => state.quitToMenu);
   const progress = useGameStore((state) => state.progress);
+  const autosaveSeconds = useRules().params.time.autosaveSeconds;
   const [confirmQuit, setConfirmQuit] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const isRun = useGameStore((state) => state.run !== null);
 
   if (!progress) return null;
 
@@ -75,11 +82,27 @@ export function PauseModal() {
             <PixelIcon name="moon" size={10} />
             {t("Main menu")}
           </button>
+          {isRun && (
+            <button
+              type="button"
+              className="pixel-btn pixel-btn-sm justify-start"
+              onClick={() => setRulesOpen(true)}
+            >
+              <PixelIcon name="notebook" size={10} />
+              {t("Rules of this game")}
+            </button>
+          )}
         </div>
         <div className="mt-2 border-t border-white/5 pt-2 text-[0.58rem] leading-relaxed text-cream-300/35">
-          {t("The clock and patience timers are stopped. Your game is also autosaved after major moments and every 30 seconds during service.")}
+          {autosaveSeconds === 30
+            ? t("The clock and patience timers are stopped. Your game is also autosaved after major moments and every 30 seconds during service.")
+            : t("The clock and patience timers are stopped. Your game is also autosaved after major moments and every {seconds} seconds during service.", {
+                seconds: autosaveSeconds,
+              })}
         </div>
       </Modal>
+
+      {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
 
       <ConfirmDialog
         open={confirmQuit}

@@ -1,15 +1,14 @@
 import { useMemo, useState } from "react";
 import { useGameStore } from "../../stores/gameStore";
 import { useSettingsStore } from "../../stores/settingsStore";
-import { CUSTOMER_BY_ID } from "../../domain/customers";
-import { INGREDIENTS_BY_ID } from "../../domain/ingredients";
+import { cookingSeconds, hidesCraving } from "../../domain/service";
+import { dishWorld } from "../../domain/world";
 import {
   computeDish,
   flavorDeltaLabel,
   scoreFlavorAgainstTarget,
 } from "../../domain/flavorEngine";
 import { targetFocusFlavors } from "../../domain/orders";
-import { cookingDurationForSlots } from "../../domain/config";
 import { notebookLevel, stationCount } from "../../domain/upgrades";
 import type { CookingSlot, CustomerVisit } from "../../domain/types";
 import { CustomerSprite } from "../../sprites/sprites";
@@ -20,6 +19,8 @@ import {
   MatchBadge,
   TargetFlavorChips,
 } from "../ui/FlavorUI";
+import { GuestWish } from "../ui/GuestWish";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
 
 function StatusPill({ slot }: { slot: CookingSlot }) {
@@ -63,7 +64,7 @@ function WaitingGuestButton({
   slotId: string;
 }) {
   const takeOrder = useGameStore((state) => state.takeOrder);
-  const archetype = CUSTOMER_BY_ID[customer.archetypeId];
+  const archetype = useRules().customerById[customer.archetypeId];
   if (!archetype) return null;
   return (
     <button
@@ -75,7 +76,7 @@ function WaitingGuestButton({
       className="group flex min-w-0 items-center gap-1 border border-white/10 bg-white/[0.035] px-1.5 py-1 text-left transition hover:border-ember-400/40 hover:bg-ember-400/10"
       title={t("Take {name}'s order: {riddle}", { name: archetype.name, riddle: customer.riddle.text })}
     >
-      <CustomerSprite variant={archetype.sprite} size={18} alt={archetype.name} />
+      <CustomerSprite variant={archetype.sprite} outfit={archetype.outfit} drawing={archetype.drawing} size={18} alt={archetype.name} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.64rem] font-bold leading-tight text-cream-100/90">
           {archetype.name}
@@ -166,13 +167,16 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
   const selectSlot = useGameStore((state) => state.selectSlot);
   const showNumbers = useSettingsStore((state) => state.showFlavorNumbers);
   const [dragOver, setDragOver] = useState(false);
+  const rules = useRules();
 
   const waiting = useMemo(
     () => progress?.customers.filter((customer) => customer.state === "waiting") ?? [],
     [progress?.customers],
   );
   const customer = progress?.customers.find((entry) => entry.id === slot.visitId);
-  const archetype = customer ? CUSTOMER_BY_ID[customer.archetypeId] : null;
+  const archetype = customer ? rules.customerById[customer.archetypeId] : null;
+  // Undefined in the official game, where nothing outside the pot matters.
+  const world = progress ? dishWorld(progress, rules) : undefined;
   const calculation = useMemo(
     () =>
       computeDish(
@@ -181,16 +185,19 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
           quantity: item.quantity,
           freshness: item.freshness,
         })),
+        rules,
+        world,
       ),
-    [slot.ingredients],
+    [slot.ingredients, rules, world],
   );
   const match = customer
-    ? scoreFlavorAgainstTarget(calculation.flavors, customer.target).score
+    ? scoreFlavorAgainstTarget(calculation.flavors, customer.target, rules, archetype?.weights).score
     : 0;
+  const secret = Boolean(archetype && hidesCraving(archetype, rules));
   const selected = progress?.selectedSlotId === slot.id;
   const hint =
     progress && customer && calculation.ingredientCount > 0
-      ? flavorDeltaLabel(calculation, customer.target, notebookLevel(progress))
+      ? flavorDeltaLabel(calculation, customer.target, notebookLevel(progress), rules)
       : null;
   const focus = customer ? targetFocusFlavors(customer.target, 0.8) : [];
   const quality =
@@ -211,11 +218,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
 
   const canEdit = slot.phase === "assembling";
   const cooked = slot.phase === "cooking" || slot.phase === "ready";
-  const durationEstimate = cookingDurationForSlots(
-    slot.ingredients.length,
-    slot.ingredients.reduce((sum, item) => sum + item.quantity, 0),
-    progress.upgrades.better_stove ?? 0,
-  );
+  const durationEstimate = cookingSeconds(progress, slot.ingredients, rules, slot.id);
   const timeLeft =
     slot.phase === "cooking"
       ? Math.max(0, Math.ceil(slot.cookDuration - slot.cookElapsed))
@@ -264,7 +267,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
         {archetype && (
           <>
             <span className="mt-0 flex-none">
-              <CustomerSprite variant={archetype.sprite} size={20} alt={archetype.name} />
+              <CustomerSprite variant={archetype.sprite} outfit={archetype.outfit} drawing={archetype.drawing} size={20} alt={archetype.name} />
             </span>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[0.7rem] font-bold leading-tight text-cream-100">
@@ -297,7 +300,12 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
 
       {customer && (
         <div className="mt-1 flex flex-wrap items-center gap-1">
-          <TargetFlavorChips target={customer.target} limit={3} size={8} />
+          {secret ? (
+            <span className="text-[0.52rem] italic text-plum-300">{t("Craving hidden")}</span>
+          ) : (
+            <TargetFlavorChips target={customer.target} limit={3} size={8} />
+          )}
+          <GuestWish customer={customer} used={slot.ingredients.map((item) => item.ingredientId)} />
           <span className="text-[0.5rem] text-cream-300/35">
             {t("{seconds}s", { seconds: Math.ceil(customer.patience) })}
           </span>
@@ -369,7 +377,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
         ) : (
           <div className="flex flex-wrap items-center justify-center gap-1 px-1 py-1">
             {slot.ingredients.map((item) => {
-              const ingredient = INGREDIENTS_BY_ID[item.ingredientId];
+              const ingredient = rules.ingredientById[item.ingredientId];
               if (!ingredient) return null;
               return (
                 <span key={item.ingredientId} title={ingredient.name} className="relative">
@@ -392,7 +400,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
             {canEdit && (
               <div className="mb-1.5 space-y-1">
                 {slot.ingredients.map((item) => {
-                  const ingredient = INGREDIENTS_BY_ID[item.ingredientId];
+                  const ingredient = rules.ingredientById[item.ingredientId];
                   if (!ingredient) return null;
                   return (
                     <div
@@ -448,20 +456,20 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
             )}
             <FlavorRows
               flavors={calculation.flavors}
-              target={customer?.target}
+              target={secret ? undefined : customer?.target}
               showNumbers={showNumbers}
               compact
               className="grid-cols-2"
             />
             <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-white/5 pt-1">
-              <MatchBadge score={match} />
+              {!secret && <MatchBadge score={match} />}
               {quality !== null && (
                 <span className="text-[0.5rem] text-cream-300/40">
                   {t("quality")} {Math.round(quality * 100)}%
                 </span>
               )}
             </div>
-            {hint && (
+            {hint && !secret && (
               <div className="mt-1 border border-plum-400/20 bg-plum-400/8 px-1.5 py-1 text-[0.55rem] leading-snug text-plum-300">
                 {hint}
               </div>
@@ -555,7 +563,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
         )}
       </div>
 
-      {focus.length > 0 && canEdit && (
+      {focus.length > 0 && canEdit && !secret && (
         <div className="mt-0.5 text-[0.46rem] text-cream-300/25">
           {t("Target bands are drawn on the flavor meters.")}
         </div>
@@ -571,6 +579,7 @@ export function CookingSlotCard({ slot }: { slot: CookingSlot }) {
 
 export function CookingStation() {
   const progress = useGameStore((state) => state.progress);
+  const rules = useRules();
   if (!progress) return null;
   const active = progress.slots.filter((slot) => slot.visitId !== null).length;
   const ready = progress.slots.filter((slot) => slot.phase === "ready").length;
@@ -583,7 +592,7 @@ export function CookingStation() {
         </span>
         <h2 className="pane-title">{t("Cooking Station")}</h2>
         <span className="ml-auto flex items-center gap-2 text-[0.58rem] text-cream-300/50">
-          <span>{t("{active}/{total} stations", { active, total: stationCount(progress) })}</span>
+          <span>{t("{active}/{total} stations", { active, total: stationCount(progress, rules) })}</span>
           {ready > 0 && (
             <span className="anim-pulse-soft inline-flex items-center gap-1 text-sage-300">
               <PixelIcon name="bell" size={8} />

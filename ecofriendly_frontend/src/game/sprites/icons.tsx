@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import { t } from "../i18n";
+import { Pixels } from "./Pixels";
 
 export type IconName =
   | "coin"
@@ -725,6 +727,9 @@ const ICONS: Record<IconName, string[]> = {
   ],
 };
 
+/** Icons take the color of the text around them. */
+const INK = { "#": "currentColor" };
+
 export function PixelIcon({
   name,
   size = 14,
@@ -753,20 +758,7 @@ export function PixelIcon({
       aria-hidden={alt ? undefined : true}
       focusable="false"
     >
-      {rows.flatMap((row, y) =>
-        [...row].map((ch, x) =>
-          ch === "#" ? (
-            <rect
-              key={`${x}-${y}`}
-              x={x}
-              y={y}
-              width={1}
-              height={1}
-              fill="currentColor"
-            />
-          ) : null,
-        ),
-      )}
+      <Pixels rows={rows} palette={INK} />
     </svg>
   );
 }
@@ -783,7 +775,7 @@ export function StarRating({
   className?: string;
 }) {
   return (
-    <span className={`inline-flex items-center gap-0.5 ${className}`} aria-label={`${stars} of ${max} stars`}>
+    <span className={`inline-flex items-center gap-0.5 ${className}`} aria-label={t("{count} of {total} stars", { count: stars, total: max })}>
       {Array.from({ length: max }, (_, index) => (
         <PixelIcon
           key={index}

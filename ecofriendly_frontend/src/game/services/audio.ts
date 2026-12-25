@@ -17,7 +17,8 @@ type SfxName =
   | "customer"
   | "upgrade"
   | "dayEnd"
-  | "achievement";
+  | "achievement"
+  | "talk";
 
 class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -147,7 +148,8 @@ class AudioEngine {
     source.start();
   }
 
-  play(name: SfxName) {
+  /** `pitch` gives every speaker their own voice. The other sounds ignore it. */
+  play(name: SfxName, pitch = 1) {
     if (!this.unlocked) return;
     this.applyVolumes();
     switch (name) {
@@ -203,6 +205,9 @@ class AudioEngine {
         [659, 784, 988, 1318].forEach((frequency, index) =>
           this.tone({ frequency, duration: 0.35, gain: 0.07, when: index * 0.11 }),
         );
+        break;
+      case "talk":
+        this.tone({ frequency: 230 * pitch, endFrequency: 190 * pitch, duration: 0.04, gain: 0.035, type: "square" });
         break;
       default:
         break;
@@ -334,8 +339,8 @@ export function unlockAudio() {
   audio.unlock();
 }
 
-export function playSfx(name: Parameters<AudioEngine["play"]>[0]) {
-  audio.play(name);
+export function playSfx(...sound: Parameters<AudioEngine["play"]>) {
+  audio.play(...sound);
 }
 
 export function refreshAudioVolumes() {

@@ -1,11 +1,19 @@
 /* eslint-disable react-refresh/only-export-components */
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type {
+  CharacterAccessory,
+  CharacterOutfit,
   CustomerSpriteKey,
-  FlavorKey,
+  EmployeeDefinition,
+  FlavorVector,
   IngredientShape,
+  PixelSpriteData,
+  StarKey,
 } from "../domain/types";
-import { FLAVORS } from "../domain/flavors";
+import { MORE_SHAPES, type AddedShape } from "./moreShapes";
+import { Pixels } from "./Pixels";
+import { PEOPLE, type PersonKey } from "./people";
+import { STAR_SPRITES } from "./stars";
 
 type Palette = Record<string, string>;
 
@@ -191,7 +199,10 @@ const CHEF_TOQUE = rows16([
   "....h......h....",
 ]);
 
-const CUSTOMER_PALETTES: Record<CustomerSpriteKey, Palette> = {
+/** The ten characters drawn in this file. The others are put together in people.ts and stars.ts. */
+type FirstCharacter = Exclude<CustomerSpriteKey, PersonKey | StarKey>;
+
+const CUSTOMER_PALETTES: Record<FirstCharacter, Palette> = {
   grandma: {
     ...BASE_CUSTOMER_PALETTE,
     s: "#f0c3a2",
@@ -304,7 +315,7 @@ const CUSTOMER_PALETTES: Record<CustomerSpriteKey, Palette> = {
   },
 };
 
-function buildCustomerSprite(key: CustomerSpriteKey): SpriteDef {
+function buildCustomerSprite(key: FirstCharacter): SpriteDef {
   const glasses = paint([
     [5, 6, "g"],
     [7, 6, "g"],
@@ -455,9 +466,100 @@ export const CUSTOMER_SPRITES: Record<CustomerSpriteKey, SpriteDef> = {
   blogger: buildCustomerSprite("blogger"),
   collector: buildCustomerSprite("collector"),
   chef: buildCustomerSprite("chef"),
+  ...(Object.fromEntries(
+    Object.entries({ ...PEOPLE, ...STAR_SPRITES }).map(([key, drawing]) => [key, customSprite(drawing)]),
+  ) as Record<PersonKey | StarKey, SpriteDef>),
 };
 
-const INGREDIENT_SHAPES: Record<IngredientShape, string[]> = {
+/** Drawn over a guest. Palette keys 1-3 are not used by any character. */
+const ACCESSORIES: Record<Exclude<CharacterAccessory, "none">, { rows: string[]; palette: Palette }> = {
+  cap: {
+    rows: paint([
+      ...[5, 6, 7, 8, 9, 10].map((x): [number, number, string] => [x, 1, "1"]),
+      ...[4, 5, 6, 7, 8, 9, 10, 11].map((x): [number, number, string] => [x, 2, "1"]),
+      ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((x): [number, number, string] => [x, 3, "2"]),
+    ]),
+    palette: { "1": "#3f78a8", "2": "#28506f" },
+  },
+  glasses: {
+    rows: paint([
+      ...[4, 5, 6, 7, 9, 10, 11].flatMap((x): Array<[number, number, string]> => [[x, 5, "1"], [x, 7, "1"]]),
+      [4, 6, "1"], [7, 6, "1"], [8, 6, "1"], [9, 6, "1"], [11, 6, "1"],
+      [5, 6, "2"], [6, 6, "2"], [10, 6, "2"],
+    ]),
+    palette: { "1": "#1b1119", "2": "#a5e6e0" },
+  },
+  scarf: {
+    rows: paint([
+      ...[4, 5, 6, 7, 8, 9, 10, 11].map((x): [number, number, string] => [x, 10, x % 2 ? "1" : "2"]),
+      ...[4, 5, 6, 7, 8, 9, 10, 11].map((x): [number, number, string] => [x, 11, x % 2 ? "2" : "1"]),
+      [10, 12, "1"], [11, 12, "2"], [10, 13, "2"], [11, 13, "1"],
+    ]),
+    palette: { "1": "#d2443f", "2": "#f4efe2" },
+  },
+  flower: {
+    rows: paint([
+      [11, 1, "1"], [10, 2, "1"], [11, 2, "2"], [12, 2, "1"], [11, 3, "1"], [12, 4, "3"],
+    ]),
+    palette: { "1": "#ff9fc0", "2": "#ffd97a", "3": "#5f8f4d" },
+  },
+  crown: {
+    rows: paint([
+      [4, 0, "1"], [7, 0, "1"], [8, 0, "1"], [11, 0, "1"],
+      ...[4, 5, 6, 7, 8, 9, 10, 11].map((x): [number, number, string] => [x, 1, x === 6 || x === 9 ? "3" : "1"]),
+      ...[4, 5, 6, 7, 8, 9, 10, 11].map((x): [number, number, string] => [x, 2, "2"]),
+    ]),
+    palette: { "1": "#ffd34d", "2": "#c98a1f", "3": "#e4574f" },
+  },
+};
+
+const OUTFIT_CACHE = new Map<string, SpriteDef>();
+
+/** A guest or employee: a built-in character or own art, with optional clothing color and accessory. */
+export function getCharacterSprite(
+  variant: CustomerSpriteKey,
+  outfit?: CharacterOutfit,
+  drawing?: PixelSpriteData,
+): SpriteDef {
+  const base = drawing ? customSprite(drawing) : (CUSTOMER_SPRITES[variant] ?? CUSTOMER_SPRITES.grandma);
+  if (!outfit || (!outfit.color && outfit.accessory === "none")) return base;
+  const key = `${variant}:${outfit.color}:${outfit.accessory}`;
+  const cached = drawing ? undefined : OUTFIT_CACHE.get(key);
+  if (cached) return cached;
+  const extra = outfit.accessory === "none" ? null : ACCESSORIES[outfit.accessory];
+  const sprite: SpriteDef = {
+    ...base,
+    rows: extra ? mergeRows(base.rows, extra.rows) : base.rows,
+    palette: {
+      ...base.palette,
+      ...(outfit.color ? { c: outfit.color } : {}),
+      ...extra?.palette,
+    },
+  };
+  if (!drawing) OUTFIT_CACHE.set(key, sprite);
+  return sprite;
+}
+
+type StaffLook = Pick<EmployeeDefinition, "sprite" | "outfit" | "drawing">;
+
+/** Whether an employee has a face. Otherwise the first letter of the name stands for them. */
+export const hasPortrait = ({ sprite, outfit, drawing }: StaffLook): boolean =>
+  Boolean(sprite || drawing || outfit?.color || (outfit && outfit.accessory !== "none"));
+
+/** An employee without a chosen character wears the chef's clothes. */
+export function StaffPortrait({ employee, size, alt }: { employee: StaffLook; size: number; alt?: string }) {
+  return (
+    <CustomerSprite
+      variant={employee.sprite || "chef"}
+      outfit={employee.outfit}
+      drawing={employee.drawing}
+      size={size}
+      alt={alt}
+    />
+  );
+}
+
+const FIRST_SHAPES: Record<Exclude<IngredientShape, AddedShape>, string[]> = {
   fish: [
     "................",
     "................",
@@ -820,6 +922,8 @@ const INGREDIENT_SHAPES: Record<IngredientShape, string[]> = {
   ],
 };
 
+const INGREDIENT_SHAPES: Record<IngredientShape, string[]> = { ...FIRST_SHAPES, ...MORE_SHAPES };
+
 const INGREDIENT_CACHE = new Map<string, SpriteDef>();
 
 export function getIngredientSprite(
@@ -848,8 +952,18 @@ export function getIngredientSprite(
   return sprite;
 }
 
+/** Turn authored art into a sprite. The reader has already checked its size and colors. */
+export function customSprite({ rows, palette }: PixelSpriteData): SpriteDef {
+  return { rows, palette, width: rows[0]?.length ?? 16, height: rows.length };
+}
+
+/** A copy of a built-in sprite, as a starting point for new art. */
+export function drawingOf({ rows, palette }: SpriteDef): PixelSpriteData {
+  return { rows: [...rows], palette: { ...palette } };
+}
+
 export const FLAVOR_INGREDIENT_ICONS: Record<
-  FlavorKey,
+  keyof FlavorVector,
   { shape: IngredientShape; colors: [string, string, string, string] }
 > = {
   salty: { shape: "crystal", colors: ["#b9ddec", "#effbff", "#6e9cb3", "#e7f1f5"] },
@@ -879,8 +993,8 @@ const PLATE_SPRITE: string[] = [
   "................",
 ];
 
-export function getDishSprite(dominant: FlavorKey): SpriteDef {
-  const flavor = FLAVORS[dominant];
+/** A plated dish in the colors of its dominant flavor. */
+export function getDishSprite(flavor: { color: string; dark: string }): SpriteDef {
   const plateColor = "#e9dfc8";
   const palette: Palette = {
     o: "#1a1018",
@@ -920,18 +1034,6 @@ export function PixelSprite({
   title,
 }: PixelSpriteProps) {
   const { rows, palette, width, height } = sprite;
-  const rects: ReactNode[] = [];
-  rows.forEach((row, y) => {
-    for (let x = 0; x < width; x++) {
-      const ch = row[x];
-      if (!ch || ch === ".") continue;
-      const color = palette[ch];
-      if (!color) continue;
-      rects.push(
-        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={color} />,
-      );
-    }
-  });
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -948,13 +1050,15 @@ export function PixelSprite({
       focusable="false"
     >
       {title ? <title>{title}</title> : null}
-      {rects}
+      <Pixels rows={rows} palette={palette} />
     </svg>
   );
 }
 
 export function CustomerSprite({
   variant,
+  outfit,
+  drawing,
   size = 48,
   className,
   alt,
@@ -962,6 +1066,8 @@ export function CustomerSprite({
   style,
 }: {
   variant: CustomerSpriteKey;
+  outfit?: CharacterOutfit;
+  drawing?: PixelSpriteData;
   size?: number;
   className?: string;
   alt?: string;
@@ -970,7 +1076,7 @@ export function CustomerSprite({
 }) {
   return (
     <PixelSprite
-      sprite={CUSTOMER_SPRITES[variant] ?? CUSTOMER_SPRITES.grandma}
+      sprite={getCharacterSprite(variant, outfit, drawing)}
       size={size}
       className={className}
       alt={alt}

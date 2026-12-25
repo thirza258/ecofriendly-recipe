@@ -1,9 +1,12 @@
 import { useGameStore } from "../../stores/gameStore";
-import { INGREDIENTS_BY_ID } from "../../domain/ingredients";
 import { formatDay } from "../../domain/config";
+import { currentSeason, currentWeather, modifierSources, todaysEvents } from "../../domain/world";
 import { IngredientIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { ModifierList } from "../ui/ModifierList";
+import { GoalList } from "../run/GoalList";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
 
 function ModifierChips() {
@@ -50,17 +53,25 @@ export function EventIntroModal() {
   const dismiss = useGameStore((state) => state.dismissEventIntro);
   const openHelp = useGameStore((state) => state.setHelpOpen);
   const progress = useGameStore((state) => state.progress);
+  const run = useGameStore((state) => state.run);
+  const rules = useRules();
   const event = progress?.event;
   if (!progress || !event) return null;
   const seasonal = progress.seasonal
-    .map((id) => INGREDIENTS_BY_ID[id])
+    .map((id) => rules.ingredientById[id])
     .filter(Boolean);
+  const seasonalPercent = Math.round((rules.params.economy.seasonalPay - 1) * 100);
+  const weather = currentWeather(progress, rules);
+  const season = currentSeason(progress, rules);
+  // An event that starts later is still announced in the morning.
+  const wholeDay = { ...progress, timeMinute: event.startMinute ?? progress.timeMinute };
   const staffCount = Object.keys(progress.employees).length;
+  const { description } = rules.params.restaurant;
 
   return (
     <Modal
       open={open}
-      title={t("Day {day} · {event}", { day: formatDay(progress.day), event: t(event.title) })}
+      title={t("Day {day} · {event}", { day: formatDay(progress.day), event: rules.text(event.title) })}
       subtitle={progress.restaurantName}
       icon={event.icon}
       onClose={dismiss}
@@ -92,19 +103,54 @@ export function EventIntroModal() {
         </div>
         <div className="min-w-0">
           <p className="text-[0.8rem] leading-relaxed text-cream-200/85">
-            {t(event.description)}
+            {rules.text(event.description)}
           </p>
           <p className="mt-2 flex items-start gap-1.5 border-l-2 border-white/15 pl-2 text-[0.68rem] italic leading-snug text-cream-300/55">
             <PixelIcon name="sparkle" size={8} className="mt-0.5 flex-none text-ember-400/70" />
-            {t(event.hint)}
+            {rules.text(event.hint)}
           </p>
         </div>
       </div>
 
+      {run && progress.day === 1 && (
+        <div className="mt-3 space-y-2">
+          {description && <p className="text-[0.78rem] leading-relaxed text-cream-200/85">{rules.text(description)}</p>}
+          <GoalList run={run} progress={progress} rules={rules} />
+        </div>
+      )}
+
       <div className="mt-3">
         <div className="micro-label mb-1 text-cream-300/45">{t("Today's conditions")}</div>
-        <ModifierChips />
+        {progress.ext ? (
+          <ModifierList sources={modifierSources(wholeDay, rules)} game={progress} />
+        ) : (
+          <ModifierChips />
+        )}
       </div>
+
+      {progress.ext && (
+        <div className="mt-2 space-y-1 text-[0.66rem] leading-snug text-cream-200/75">
+          {weather && <p>{weather.description}</p>}
+          {season && (
+            <p>
+              {t("{season}, day {day} of {total}. {description}", {
+                season: season.name,
+                day: progress.ext.seasonDay,
+                total: season.days,
+                description: season.description,
+              })}
+            </p>
+          )}
+          {todaysEvents(progress)
+            .slice(1)
+            .map((extra) => (
+              <p key={extra.id}>
+                <strong style={{ color: extra.accent }}>{rules.text(extra.title)}</strong>:{" "}
+                {rules.text(extra.description)}
+              </p>
+            ))}
+        </div>
+      )}
 
       {seasonal.length > 0 && (
         <div className="mt-3 border border-white/8 bg-white/[0.02] p-2">
@@ -117,7 +163,13 @@ export function EventIntroModal() {
               <span
                 key={ingredient.id}
                 className="inline-flex items-center gap-1 border border-sage-400/20 bg-sage-400/[0.06] px-1.5 py-0.5 text-[0.58rem] text-cream-200/70"
-                title={t("Seasonal ingredients add 8% to dish value")}
+                title={
+                  seasonalPercent === 8
+                    ? t("Seasonal ingredients add 8% to dish value")
+                    : t("Seasonal ingredients add {percent}% to dish value", {
+                        percent: seasonalPercent,
+                      })
+                }
               >
                 <IngredientIcon ingredient={ingredient} size={14} />
                 {ingredient.name}

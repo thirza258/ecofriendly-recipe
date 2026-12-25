@@ -2,6 +2,8 @@
 
 This is the canonical description of the deterministic flavor engine. The implementation lives in `ecofriendly_frontend/src/game/domain/flavorEngine.ts` with helpers in `flavors.ts`, `ingredients.ts`, `synergies.ts` and `orders.ts`. A mirror for server-side order verification lives in `ecofriendly-backend/game/flavor_engine.py`.
 
+> The numbers on this page are the official ones, used by Story Mode, the Creative Kitchen sandbox, and Challenges. Custom games can change nearly all of them; see [CONTENT_REFERENCE.md](CONTENT_REFERENCE.md#flavor-engine). The order of the steps is always the same.
+
 ## Six dimensions
 
 Every ingredient contributes an integer 0–5 to each dimension:
@@ -45,7 +47,7 @@ Diminishing returns mean three units are stronger than two, but not 50% stronger
 
 ### 3. Synergy bonuses
 
-Twenty pairings fire once per dish when both ingredients are present. Examples:
+Forty pairings fire once per dish when both ingredients are present. Examples:
 
 | Pair | Effect | Name |
 | --- | --- | --- |

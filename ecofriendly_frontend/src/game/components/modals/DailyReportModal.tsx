@@ -3,6 +3,9 @@ import { useGameStore } from "../../stores/gameStore";
 import { formatCoins, formatDay, levelTitle } from "../../domain/config";
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { clockText } from "../../domain/configuration/paramFormat";
+import { useRules } from "../../hooks/useRules";
+import { ProfitLines } from "../run/ProfitLines";
 import { t } from "../../i18n";
 
 export function DailyReportModal() {
@@ -11,6 +14,7 @@ export function DailyReportModal() {
   const quitToMenu = useGameStore((state) => state.quitToMenu);
   const notify = useGameStore((state) => state.notify);
   const report = progress?.pendingReport ?? null;
+  const rules = useRules();
   const [confirmMenu, setConfirmMenu] = useState(false);
   if (!progress || !report) return null;
 
@@ -59,7 +63,7 @@ export function DailyReportModal() {
         open
         dismissible={false}
         title={t("Day {day} Complete", { day: formatDay(report.day) })}
-        subtitle={`${t(report.eventTitle)} · ${levelTitle(progress.level)}`}
+        subtitle={`${rules.text(report.eventTitle)} · ${levelTitle(progress.level, rules)}`}
         icon="moon"
         size="lg"
         accent="#ffc857"
@@ -145,18 +149,24 @@ export function DailyReportModal() {
               {t("The till")}
             </div>
             <div className="mt-2 space-y-1 text-[0.68rem]">
-              <div className="flex items-center justify-between">
-                <span className="text-cream-300/50">{t("Revenue")}</span>
-                <span className="font-bold text-ember-300">+{formatCoins(report.revenue)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-cream-300/50">{t("Ingredients")}</span>
-                <span className="font-bold text-tomato-400">−{formatCoins(report.ingredientExpenses)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-cream-300/50">{t("Staff salaries")}</span>
-                <span className="font-bold text-tomato-400">−{formatCoins(report.salaries)}</span>
-              </div>
+              {report.finance ? (
+                <ProfitLines entry={report.finance} />
+              ) : (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="text-cream-300/50">{t("Revenue")}</span>
+                    <span className="font-bold text-ember-300">+{formatCoins(report.revenue)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-cream-300/50">{t("Ingredients")}</span>
+                    <span className="font-bold text-tomato-400">−{formatCoins(report.ingredientExpenses)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-cream-300/50">{t("Staff salaries")}</span>
+                    <span className="font-bold text-tomato-400">−{formatCoins(report.salaries)}</span>
+                  </div>
+                </>
+              )}
               <div className="mt-1 flex items-center justify-between border-t border-white/10 pt-1.5">
                 <span className="font-bold text-cream-200/75">{t("Profit")}</span>
                 <span className="font-arcade text-[0.65rem]" style={{ color: profitColor }}>
@@ -226,7 +236,9 @@ export function DailyReportModal() {
         </div>
 
         <p className="mt-2 text-center text-[0.55rem] text-cream-300/25">
-          {t("Tomorrow begins at 08:00. Fresh ingredients will decay overnight unless your fridge protects them.")}
+          {rules.params.time.openMinute === 480
+            ? t("Tomorrow begins at 08:00. Fresh ingredients will decay overnight unless your fridge protects them.")
+            : t("Tomorrow begins at {time}.", { time: clockText(rules.params.time.openMinute) })}
         </p>
       </Modal>
 

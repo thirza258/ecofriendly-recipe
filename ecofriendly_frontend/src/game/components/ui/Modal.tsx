@@ -1,8 +1,9 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PixelIcon, type IconName } from "../../sprites/icons";
 import { useGameStore } from "../../stores/gameStore";
 import { t } from "../../i18n";
+import { useDialogKeyboard } from "./useDialogKeyboard";
 
 export type ModalSize = "sm" | "md" | "lg" | "xl";
 
@@ -38,6 +39,7 @@ export function Modal({
 }) {
   const pushModal = useGameStore((state) => state.pushModal);
   const popModal = useGameStore((state) => state.popModal);
+  const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -45,14 +47,7 @@ export function Modal({
     return () => popModal();
   }, [open, pushModal, popModal]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && dismissible) onClose?.();
-    };
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [open, dismissible, onClose]);
+  useDialogKeyboard(panel, open, dismissible ? onClose : undefined);
 
   if (!open) return null;
 
@@ -68,7 +63,9 @@ export function Modal({
         }}
       />
       <div
-        className={`pixel-panel anim-bounce-in relative flex max-h-[90vh] w-full ${SIZE_CLASS[size]} flex-col overflow-hidden`}
+        ref={panel}
+        tabIndex={-1}
+        className={`pixel-panel anim-bounce-in relative flex max-h-[90vh] w-full outline-none ${SIZE_CLASS[size]} flex-col overflow-hidden`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

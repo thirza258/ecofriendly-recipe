@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 
 from rest_framework import serializers
 
@@ -21,6 +22,7 @@ from .models import (
     PlayerProfile,
     PlayerUpgrade,
     Upgrade,
+    validate_username,
 )
 
 
@@ -110,6 +112,8 @@ class EmployeeSerializer(serializers.ModelSerializer):
 
 
 class AchievementSerializer(serializers.ModelSerializer):
+    """Expects the keys the player has unlocked as `unlocked` in the context."""
+
     unlocked = serializers.SerializerMethodField()
 
     class Meta:
@@ -117,10 +121,18 @@ class AchievementSerializer(serializers.ModelSerializer):
         fields = ["key", "name", "description", "icon", "unlocked"]
 
     def get_unlocked(self, obj) -> bool:
-        player = self.context.get("player")
-        if not player:
-            return False
-        return obj.player_achievements.filter(player=player).exists()
+        return obj.key in self.context["unlocked"]
+
+
+class UsernameSerializer(serializers.Serializer):
+    """Reads a username the way it is stored: "Ｒｏｗａｎ" and " ROWAN " are both rowan."""
+
+    username = serializers.CharField(max_length=100)
+
+    def validate_username(self, value):
+        username = unicodedata.normalize("NFKC", value).strip().lower()
+        validate_username(username)
+        return username
 
 
 class SaveSerializer(serializers.Serializer):
@@ -129,6 +141,9 @@ class SaveSerializer(serializers.Serializer):
     slot = serializers.ChoiceField(choices=SLOT_CHOICES, default="auto")
     version = serializers.IntegerField(min_value=1, max_value=99, default=3)
     payload = serializers.JSONField()
+    # Sent by signed-in players: who is writing, and the checksum of the save it replaces.
+    device = serializers.CharField(max_length=36, allow_blank=True, default="")
+    base = serializers.CharField(max_length=64, allow_blank=True, default="")
 
     def validate_payload(self, value):
         if not isinstance(value, dict):
@@ -251,7 +266,7 @@ class PurchaseInputSerializer(serializers.Serializer):
 class PlayerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Player
-        fields = ["token", "display_name", "created_at", "last_seen"]
+        fields = ["token", "username", "display_name", "created_at", "last_seen"]
         read_only_fields = fields
 
 
@@ -275,4 +290,4 @@ class SaveEnvelopeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = GameSave
-        fields = ["slot", "version", "game", "saved_at", "checksum", "byte_size"]
+        fields = ["slot", "version", "game", "saved_at", "checksum", "byte_size", "device"]

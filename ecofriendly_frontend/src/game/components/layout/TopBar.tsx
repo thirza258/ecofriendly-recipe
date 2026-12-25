@@ -5,15 +5,27 @@ import {
   formatCoins,
   formatDay,
   formatGameClock,
+  effectiveGameSpeed,
+  gameSpeedOptions,
   levelTitle,
   starProgress,
   timeOfDayLabel,
   xpProgress,
-  GAME_SPEED_OPTIONS,
 } from "../../domain/config";
+import { formatUnit } from "../../domain/configuration/paramFormat";
+import { reputationPenaltyForLostCustomer } from "../../domain/economy";
+import { influenceNotes } from "../../domain/effectText";
+import { flowRate } from "../../domain/service";
+import {
+  MODIFIER_LABELS,
+  changedFactors,
+  modifierSources,
+  onBreak,
+} from "../../domain/world";
 import { PixelIcon, StarRating } from "../../sprites/icons";
 import { seatCapacity } from "../../domain/upgrades";
 import { ConfirmDialog } from "../ui/Modal";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
 
 function SaveDot() {
@@ -54,12 +66,42 @@ function SaveDot() {
   );
 }
 
+/** Weather, season, and pace of a configured game, always in view. */
+function ConditionStrip() {
+  const progress = useGameStore((state) => state.progress);
+  const rules = useRules();
+  if (!progress) return null;
+  const sources = modifierSources(progress, rules).filter((source) => source.kind !== "event");
+  if (sources.length === 0) return null;
+  return (
+    <div className="hide-scrollbar flex min-w-0 items-center gap-2 overflow-x-auto text-[0.54rem]">
+      {sources.map((source) => (
+        <span
+          key={source.kind}
+          className="inline-flex flex-none items-center gap-1"
+          style={{ color: source.accent }}
+          title={[
+            ...changedFactors(source).map(([key, factor]) => `${t(MODIFIER_LABELS[key])} ×${Number(factor.toFixed(2))}`),
+            ...influenceNotes(source, progress, rules),
+          ].join(" · ")}
+        >
+          <PixelIcon name={source.icon} size={8} />
+          {source.kind === "pace" ? t(source.label) : source.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function TopBar() {
   const progress = useGameStore((state) => state.progress);
   const setPaused = useGameStore((state) => state.setPaused);
   const closeDay = useGameStore((state) => state.closeDay);
   const speed = useSettingsStore((state) => state.gameSpeed);
   const setSpeed = useSettingsStore((state) => state.setGameSpeed);
+  const passTime = useGameStore((state) => state.passTime);
+  const run = useGameStore((state) => state.run);
+  const rules = useRules();
   const [confirmClose, setConfirmClose] = useState(false);
 
   const waitingCount = useMemo(
@@ -69,30 +111,41 @@ export function TopBar() {
 
   if (!progress) return null;
   const phase = timeOfDayLabel(progress.timeMinute);
-  const xp = xpProgress(progress.reputation, progress.level);
-  const starInfo = starProgress(progress.reputation);
+  const xp = xpProgress(progress.reputation, progress.level, rules);
+  const starInfo = starProgress(progress.reputation, rules);
   const event = progress.event;
   const activeCooks = progress.slots.filter((slot) => slot.visitId !== null).length;
 
+  const { time } = rules.params;
+  const speeds = gameSpeedOptions(rules);
+  const effectiveSpeed = effectiveGameSpeed(speed, rules);
+  /** Turn-based and manual games move the clock only on request. */
+  const clockStands = flowRate(rules) === 0;
+  const lostGuestPenalty = Math.abs(reputationPenaltyForLostCustomer(rules));
+
   const cycleSpeed = () => {
-    const index = GAME_SPEED_OPTIONS.indexOf(speed);
-    const next = GAME_SPEED_OPTIONS[(index + 1) % GAME_SPEED_OPTIONS.length];
-    setSpeed(next);
+    const index = speeds.indexOf(effectiveSpeed);
+    setSpeed(speeds[(index + 1) % speeds.length]);
   };
 
   const requestClose = () => {
     if (waitingCount > 0 || activeCooks > 0) {
       setConfirmClose(true);
     } else {
-      closeDay();
+      closeDay(true);
     }
   };
 
   const confirmMessage = [
     waitingCount > 0
-      ? t("{count} waiting guests will leave unserved (−4 reputation each).", {
-          count: waitingCount,
-        })
+      ? lostGuestPenalty === 4
+        ? t("{count} waiting guests will leave unserved (−4 reputation each).", {
+            count: waitingCount,
+          })
+        : t("{count} waiting guests will leave unserved (−{penalty} reputation each).", {
+            count: waitingCount,
+            penalty: lostGuestPenalty,
+          })
       : null,
     activeCooks > 0
       ? t("{count} active dishes will be discarded and counted as waste.", {
@@ -155,10 +208,10 @@ export function TopBar() {
                 color: event.accent,
                 borderRadius: 2,
               }}
-              title={`${t(event.title)}: ${t(event.hint)}`}
+              title={`${rules.text(event.title)}: ${rules.text(event.hint)}`}
             >
               <PixelIcon name={event.icon} size={10} />
-              <span className="truncate text-[0.66rem] font-bold">{t(event.title)}</span>
+              <span className="truncate text-[0.66rem] font-bold">{rules.text(event.title)}</span>
             </div>
           )}
 
@@ -177,7 +230,7 @@ export function TopBar() {
             <div className="hidden items-center gap-1 border border-white/10 bg-black/20 px-1.5 py-1 sm:flex">
               <StarRating stars={progress.stars} size={8} />
               <span className="ml-0.5 hidden border-l border-white/10 pl-1 text-[0.6rem] text-cream-300/60 xl:inline">
-                {levelTitle(progress.level)}
+                {levelTitle(progress.level, rules)}
               </span>
             </div>
 
@@ -197,15 +250,32 @@ export function TopBar() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={cycleSpeed}
-              className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5 font-arcade text-[0.48rem] text-cream-200"
-              title={t("Change game speed")}
-              aria-label={t("Game speed {speed} times. Click to change.", { speed })}
-            >
-              {speed}×
-            </button>
+            {clockStands ? (
+              <button
+                type="button"
+                onClick={() => passTime(time.turnMinutes)}
+                className="pixel-btn pixel-btn-tide pixel-btn-sm px-1.5"
+                title={t("Let {time} pass", { time: formatUnit(time.turnMinutes, "minutes") })}
+                aria-label={t("Let {time} pass", { time: formatUnit(time.turnMinutes, "minutes") })}
+              >
+                <PixelIcon name="clock" size={10} />
+                <span className="hidden sm:inline">
+                  +{formatUnit(time.turnMinutes, "minutes")}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={cycleSpeed}
+                className="pixel-btn pixel-btn-ghost pixel-btn-sm px-1.5 font-arcade text-[0.48rem] text-cream-200"
+                title={t("Change game speed")}
+                aria-label={t("Game speed {speed} times. Click to change.", {
+                  speed: effectiveSpeed,
+                })}
+              >
+                {effectiveSpeed}×
+              </button>
+            )}
 
             <SaveDot />
 
@@ -240,7 +310,7 @@ export function TopBar() {
             <span className="h-1 w-1 bg-sage-400/80" />
             {t("{occupied}/{total} seats", {
               occupied: progress.customers.length,
-              total: seatCapacity(progress),
+              total: seatCapacity(progress, rules),
             })}
             {waitingCount > 0 && (
               <span className="ml-1 text-ember-300/70">
@@ -252,7 +322,16 @@ export function TopBar() {
                 · {t("{count} cooking", { count: activeCooks })}
               </span>
             )}
+            {progress.ext && progress.ext.queue.length > 0 && (
+              <span className="ml-1 text-plum-300/80">
+                · {t("{count} outside", { count: progress.ext.queue.length })}
+              </span>
+            )}
+            {onBreak(progress.timeMinute, rules) && (
+              <span className="ml-1 text-tide-300">· {t("Kitchen break")}</span>
+            )}
           </div>
+          {run && <ConditionStrip />}
           <div className="ml-auto hidden items-center gap-2 text-[0.52rem] text-cream-300/40 sm:flex">
             <span>★ {starInfo.stars}/5</span>
             <span className="text-cream-300/20">|</span>
@@ -272,7 +351,7 @@ export function TopBar() {
         onCancel={() => setConfirmClose(false)}
         onConfirm={() => {
           setConfirmClose(false);
-          closeDay();
+          closeDay(true);
         }}
       />
     </>

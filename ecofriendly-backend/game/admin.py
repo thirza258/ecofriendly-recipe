@@ -36,8 +36,8 @@ class CustomerAdmin(admin.ModelAdmin):
 
 @admin.register(Player)
 class PlayerAdmin(admin.ModelAdmin):
-    list_display = ("token", "display_name", "created_at", "last_seen")
-    search_fields = ("display_name",)
+    list_display = ("token", "username", "display_name", "created_at", "last_seen")
+    search_fields = ("username", "display_name")
 
 
 class OrderIngredientInline(admin.TabularInline):

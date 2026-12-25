@@ -1,0 +1,3362 @@
+{
+ "catalogs": {
+  "ingredients": "7e55245396030850a6dc",
+  "ingredientIds": [
+   "fish",
+   "shrimp",
+   "chili",
+   "honey",
+   "lemon",
+   "salt",
+   "sugar",
+   "garlic",
+   "soy_sauce",
+   "tomato",
+   "mushroom",
+   "spinach",
+   "ginger",
+   "coconut_milk",
+   "black_pepper",
+   "salmon",
+   "beef",
+   "chicken",
+   "basil",
+   "cheese",
+   "sesame_oil",
+   "scallion",
+   "pineapple",
+   "lime",
+   "rice",
+   "butter",
+   "onion",
+   "truffle",
+   "saffron",
+   "lobster",
+   "miso",
+   "gochujang",
+   "dark_chocolate",
+   "passionfruit",
+   "brie",
+   "wasabi",
+   "aged_vinegar",
+   "kombu",
+   "mango"
+  ],
+  "categories": "67abcc035d0e3b2b55b4",
+  "customers": "c0c14ceb573b1896648b",
+  "customerIds": [
+   "grandma_mabel",
+   "student_theo",
+   "sweet_poppy",
+   "spice_enzo",
+   "traveler_ravi",
+   "critic_vivienne",
+   "mystery_veil",
+   "blogger_jules",
+   "collector_orla",
+   "chef_auguste"
+  ],
+  "synergies": "5e7e49674794f14fc33a",
+  "synergyIds": [
+   "sea_breeze",
+   "deep_tide",
+   "sweet_ember",
+   "garden_glow",
+   "sour_honey",
+   "forest_soy",
+   "calm_curry",
+   "shrimp_scampi",
+   "basil_tomato",
+   "pepper_steak",
+   "miso_sea",
+   "truffle_forest",
+   "chili_chocolate",
+   "honey_brie",
+   "mango_lime",
+   "ginger_honey",
+   "vinegar_honey",
+   "saffron_butter",
+   "salmon_lemon",
+   "spinach_nutmeg"
+  ],
+  "conflicts": "c4b97c0408762b8ff1ad",
+  "flavors": "263d6edd4a3daa34e10e",
+  "upgrades": "e4a6706fa27a58bc8ed4",
+  "employees": "8c0b40ce4125df9ad43c",
+  "events": "ccadb0b0dd40dd4bbe92",
+  "achievements": "20d2b7ec6bc20f493446"
+ },
+ "computeDish.pairs": {
+  "count": 858,
+  "hashes": [
+   "710c212c4e7986c48858",
+   "d7aba905664e903c56cc",
+   "88671a266ccb7147e10e",
+   "a763ba4472a0ac298c50"
+  ],
+  "samples": [
+   {
+    "flavors": {
+     "salty": 1,
+     "sweet": 0,
+     "sour": 0,
+     "spicy": 0,
+     "bitter": 0,
+     "umami": 2
+    },
+    "synergies": [],
+    "conflicts": [],
+    "quality": 0.86,
+    "avgFreshness": 100,
+    "ingredientCount": 1,
+    "totalQuantity": 1,
+    "totalCost": 9,
+    "sustainableCount": 1,
+    "dominantFlavor": "umami",
+    "isValid": true
+   },
+   {
+    "flavors": {
+     "salty": 1,
+     "sweet": 0,
+     "sour": 0,
+     "spicy": 0,
+     "bitter": 0,
+     "umami": 3
+    },
+    "synergies": [],
+    "conflicts": [],
+    "quality": 0.88,
+    "avgFreshness": 100,
+    "ingredientCount": 1,
+    "totalQuantity": 2,
+    "totalCost": 18,
+    "sustainableCount": 1,
+    "dominantFlavor": "umami",
+    "isValid": true
+   },
+   {
+    "flavors": {
+     "salty": 1,
+     "sweet": 0,
+     "sour": 0,
+     "spicy": 0,
+     "bitter": 0,
+     "umami": 4
+    },
+    "synergies": [],
+    "conflicts": [],
+    "quality": 0.88,
+    "avgFreshness": 100,
+    "ingredientCount": 1,
+    "totalQuantity": 3,
+    "totalCost": 27,
+    "sustainableCount": 1,
+    "dominantFlavor": "umami",
+    "isValid": true
+   }
+  ]
+ },
+ "computeDish.conflictHits": {
+  "salt_overload": 525,
+  "complexity": 1283,
+  "intensity": 1630,
+  "heat_overload": 694,
+  "sour_overload": 762,
+  "bitter_overload": 110
+ },
+ "computeDish.random": {
+  "count": 5000,
+  "hashes": [
+   "8ca532b5af3aa880dcdb",
+   "177a65e0928166508583",
+   "8079ed1fb32649c8305e",
+   "0eb8918b02a18dcec623",
+   "57ba61e1af786d4bf3e2",
+   "d9e156d391c5b3a37834",
+   "72c4af15dde47d1910fa",
+   "04c822aec5e1aefdef57",
+   "c27015484845234af51c",
+   "7d06d91c3b60faab5f07",
+   "6199df922b5c48bc109a",
+   "8be4e6b4b05d4ce0224d",
+   "f934261a9aacdf2ecc29",
+   "1ae5e6fe3250e2dc5b3a",
+   "9ba6adc62e4052733ac5",
+   "8c6f0f2b8088fcbbb4e5",
+   "fdba0d77405d4a80cc15",
+   "020f6ec1c14c00e73421",
+   "df547ed33895813517ca",
+   "de9cbec9eac1f6e1c345"
+  ],
+  "samples": [
+   {
+    "flavors": {
+     "salty": 0,
+     "sweet": 5,
+     "sour": 0,
+     "spicy": 5,
+     "bitter": 0,
+     "umami": 2
+    },
+    "synergies": [],
+    "conflicts": [],
+    "quality": 0.68,
+    "avgFreshness": 29,
+    "ingredientCount": 2,
+    "totalQuantity": 4,
+    "totalCost": 42,
+    "sustainableCount": 1,
+    "dominantFlavor": "sweet",
+    "isValid": true
+   },
+   {
+    "flavors": {
+     "salty": 1,
+     "sweet": 1,
+     "sour": 3,
+     "spicy": 0,
+     "bitter": 0,
+     "umami": 5
+    },
+    "synergies": [
+     {
+      "id": "salmon_lemon",
+      "label": "Riverlight",
+      "description": "Lemon makes rich salmon taste fresh and bright.",
+      "bonus": {
+       "umami": 1,
+       "sour": 1
+      }
+     }
+    ],
+    "conflicts": [],
+    "quality": 0.8,
+    "avgFreshness": 50,
+    "ingredientCount": 2,
+    "totalQuantity": 4,
+    "totalCost": 51,
+    "sustainableCount": 2,
+    "dominantFlavor": "umami",
+    "isValid": true
+   },
+   {
+    "flavors": {
+     "salty": 5,
+     "sweet": 2,
+     "sour": 3,
+     "spicy": 2,
+     "bitter": 0,
+     "umami": 5
+    },
+    "synergies": [
+     {
+      "id": "deep_tide",
+      "label": "Deep Tide",
+      "description": "Soy sauce adds a dark, rounded depth to fish.",
+      "bonus": {
+       "umami": 1
+      }
+     }
+    ],
+    "conflicts": [
+     {
+      "id": "salt_overload",
+      "label": "Salt Overload",
+      "description": "Too much salt flattens the sweetness and mutes the other flavors."
+     },
+     {
+      "id": "complexity",
+      "label": "Muddled Flavors",
+      "description": "Too many ingredients make the flavor profile noisy and unfocused."
+     }
+    ],
+    "quality": 0.64,
+    "avgFreshness": 52,
+    "ingredientCount": 6,
+    "totalQuantity": 9,
+    "totalCost": 54,
+    "sustainableCount": 3,
+    "dominantFlavor": "salty",
+    "isValid": true
+   }
+  ]
+ },
+ "evaluateDish": {
+  "count": 3000,
+  "hashes": [
+   "8d485454e6e9162f1634",
+   "2ac5379b5185fd9a7097",
+   "9e000251db78fb1b51f6",
+   "afb1a907080a1d606ab9",
+   "13a98bf920a5f8807695",
+   "546240cd67ada49bba66",
+   "3f00c6aed08866b7b2fd",
+   "952eea2411fc35b666e1",
+   "f91da0eb0308ec3b46d3",
+   "437b93533e8635c8279c",
+   "387190b1dbafc25045db",
+   "41f54f3178acb510f189"
+  ],
+  "samples": [
+   {
+    "calculation": {
+     "flavors": {
+      "salty": 1,
+      "sweet": 2,
+      "sour": 2,
+      "spicy": 4,
+      "bitter": 1,
+      "umami": 5
+     },
+     "synergies": [],
+     "conflicts": [],
+     "quality": 0.72,
+     "avgFreshness": 44,
+     "ingredientCount": 4,
+     "totalQuantity": 6,
+     "totalCost": 37,
+     "sustainableCount": 4,
+     "dominantFlavor": "umami",
+     "isValid": true
+    },
+    "score": 67,
+    "grade": "good",
+    "breakdown": {
+     "baseScore": 55,
+     "qualityBonus": -3,
+     "favoriteBonus": 4,
+     "dislikedPenalty": -3,
+     "toleranceBonus": -2,
+     "ecoBonus": 2,
+     "loyaltyBonus": 0,
+     "staffBonus": 13.5,
+     "finalScore": 67,
+     "deviations": {
+      "salty": 0,
+      "sweet": 2,
+      "sour": 1.5,
+      "spicy": 1,
+      "bitter": -3,
+      "umami": 1
+     }
+    },
+    "feedback": "Lovely. It is a little too sweet for my taste. I appreciate the fresh, thoughtful ingredients too.",
+    "customerReaction": "Good cooking. I have notes, but they are affectionate ones."
+   },
+   {
+    "calculation": {
+     "flavors": {
+      "salty": 1,
+      "sweet": 1,
+      "sour": 3,
+      "spicy": 5,
+      "bitter": 1,
+      "umami": 3
+     },
+     "synergies": [],
+     "conflicts": [
+      {
+       "id": "heat_overload",
+       "label": "Heat Overload",
+       "description": "Excessive chili overwhelms the gentler notes."
+      }
+     ],
+     "quality": 0.67,
+     "avgFreshness": 34,
+     "ingredientCount": 4,
+     "totalQuantity": 9,
+     "totalCost": 59,
+     "sustainableCount": 4,
+     "dominantFlavor": "spicy",
+     "isValid": true
+    },
+    "score": 71,
+    "grade": "good",
+    "breakdown": {
+     "baseScore": 51,
+     "qualityBonus": -4,
+     "favoriteBonus": 4,
+     "dislikedPenalty": 0,
+     "toleranceBonus": 3,
+     "ecoBonus": 2,
+     "loyaltyBonus": 1,
+     "staffBonus": 13.5,
+     "finalScore": 71,
+     "deviations": {
+      "salty": -3,
+      "sweet": 1,
+      "sour": 2.5,
+      "spicy": 1,
+      "bitter": 0.5,
+      "umami": 2.5
+     }
+    },
+    "feedback": "Tasty, though it needs a little more salty. I appreciate the fresh, thoughtful ingredients too.",
+    "customerReaction": "That is tasty. My hot sauce stays in my pocket this time."
+   },
+   {
+    "calculation": {
+     "flavors": {
+      "salty": 1,
+      "sweet": 1,
+      "sour": 5,
+      "spicy": 0,
+      "bitter": 2,
+      "umami": 5
+     },
+     "synergies": [
+      {
+       "id": "sea_breeze",
+       "label": "Sea Breeze",
+       "description": "Lemon lifts the clean savor of fish.",
+       "bonus": {
+        "umami": 1,
+        "sour": 1
+       }
+      }
+     ],
+     "conflicts": [
+      {
+       "id": "sour_overload",
+       "label": "Sour Overload",
+       "description": "Too much acid leaves a sharp, puckering finish."
+      }
+     ],
+     "quality": 0.71,
+     "avgFreshness": 42,
+     "ingredientCount": 4,
+     "totalQuantity": 8,
+     "totalCost": 65,
+     "sustainableCount": 3,
+     "dominantFlavor": "sour",
+     "isValid": true
+    },
+    "score": 42,
+    "grade": "poor",
+    "breakdown": {
+     "baseScore": 41,
+     "qualityBonus": -3,
+     "favoriteBonus": 2,
+     "dislikedPenalty": -3,
+     "toleranceBonus": 3,
+     "ecoBonus": 2,
+     "loyaltyBonus": 0,
+     "staffBonus": 0,
+     "finalScore": 42,
+     "deviations": {
+      "salty": 0.5,
+      "sweet": 0.5,
+      "sour": 1,
+      "spicy": -4,
+      "bitter": 2,
+      "umami": 4.5
+     }
+    },
+    "feedback": "I am sorry, this is not quite it. It is a little too bitter for my taste.",
+    "customerReaction": "That is a bit too sharp and bitter for me."
+   }
+  ]
+ },
+ "calculateOrderReward": {
+  "count": 6000,
+  "hashes": [
+   "67600067f9942742614b",
+   "adabd6e5b9e583197fe9",
+   "066117308f088e8eda5c",
+   "ef2d783348535ae138a7",
+   "96aca7c65c3e71e485de",
+   "977aa6a93720d013dab9"
+  ],
+  "samples": [
+   {
+    "coins": 76,
+    "basePrice": 57,
+    "scoreMultiplier": 1.17,
+    "qualityMultiplier": 0.8615,
+    "patienceMultiplier": 0.8673076923076923,
+    "perfectBonus": 0,
+    "tip": 6,
+    "rejected": false
+   },
+   6,
+   {
+    "coins": 67,
+    "basePrice": 68,
+    "scoreMultiplier": 1.21,
+    "qualityMultiplier": 0.8390000000000001,
+    "patienceMultiplier": 0.7157894736842105,
+    "perfectBonus": 0,
+    "tip": 5,
+    "rejected": false
+   }
+  ]
+ },
+ "flavorDeltaLabel": {
+  "count": 3000,
+  "hashes": [
+   "8ce9461c28e51fb17646",
+   "3a58c1e7108df2a00e9f",
+   "59d52009d2a5ad6f2dde"
+  ],
+  "samples": [
+   [
+    null,
+    "Notebook: bitter is running a little low.",
+    "Notebook: lean into the bitter. The spicy is high too."
+   ],
+   [
+    null,
+    "Notebook: salty is running a little low.",
+    "Notebook: lean into the salty. The spicy is high too."
+   ],
+   [
+    null,
+    "Notebook: spicy is running a little low.",
+    "Notebook: lean into the spicy. The sour is high too."
+   ]
+  ]
+ },
+ "riddles.en": {
+  "count": 600,
+  "hashes": [
+   "341c321f32b5d66793c4",
+   "e2e1c3c7145a3b05bd4c"
+  ],
+  "samples": [
+   [
+    {
+     "salty": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "bitter": {
+      "min": 3,
+      "max": 3,
+      "weight": 1.3
+     },
+     "umami": {
+      "min": 2,
+      "max": 4,
+      "weight": 1.3
+     }
+    },
+    {
+     "text": "Can I get something with a green, earthy edge, and properly umami. Please, nothing too spicy.",
+     "hints": [
+      {
+       "flavor": "bitter",
+       "strength": "medium",
+       "text": "with a green, earthy edge"
+      },
+      {
+       "flavor": "umami",
+       "strength": "medium",
+       "text": "properly umami"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "avoid",
+       "text": "nothing too spicy"
+      }
+     ]
+    },
+    "I came back because I believe in second chances. Do not make me regret it.",
+    "Bitter 3 · Umami 2–4"
+   ],
+   [
+    {
+     "salty": {
+      "min": 4,
+      "max": 4,
+      "weight": 1.3
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 2,
+      "max": 2,
+      "weight": 1.3
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "I am craving something deeply briny, with with a little warmth. Please, not too earthy.",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "strong",
+       "text": "deeply briny"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "light",
+       "text": "with a little warmth"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "not too earthy"
+      }
+     ]
+    },
+    "Last time was... interesting. I am giving you another chance.",
+    "Salty 4 · Spicy 2"
+   ],
+   [
+    {
+     "salty": {
+      "min": 4,
+      "max": 4,
+      "weight": 1.5
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 3,
+      "max": 3,
+      "weight": 1.5
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 2,
+      "max": 4,
+      "weight": 1.5
+     }
+    },
+    {
+     "text": "I am craving something with a strong ocean saltiness, balanced by pleasantly sour, with with a deep, rounded savor. Please, easy on the bitterness.",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "strong",
+       "text": "with a strong ocean saltiness"
+      },
+      {
+       "flavor": "sour",
+       "strength": "medium",
+       "text": "pleasantly sour"
+      },
+      {
+       "flavor": "umami",
+       "strength": "medium",
+       "text": "with a deep, rounded savor"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "easy on the bitterness"
+      }
+     ]
+    },
+    "I did not love my last dish. But everyone deserves a second chance.",
+    "Salty 4 · Sour 3 · Umami 2–4"
+   ]
+  ]
+ },
+ "riddles.es": {
+  "count": 600,
+  "hashes": [
+   "0ec6d077e1c05fbc00ae",
+   "e9acc5eb6fc4b363e890"
+  ],
+  "samples": [
+   [
+    {
+     "salty": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sweet": {
+      "min": 1,
+      "max": 3,
+      "weight": 1.3
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "bitter": {
+      "min": 1,
+      "max": 3,
+      "weight": 1.3
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "Me apetece algo con apenas dulzor y con apenas amargor. Pero, por favor, sin exceso de picante.",
+     "hints": [
+      {
+       "flavor": "sweet",
+       "strength": "light",
+       "text": "con apenas dulzor"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "light",
+       "text": "con apenas amargor"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "avoid",
+       "text": "Pero, por favor, sin exceso de picante."
+      }
+     ]
+    },
+    "I did not love my last dish. But everyone deserves a second chance.",
+    "Dulce 1–3 · Amargo 1–3"
+   ],
+   [
+    {
+     "salty": {
+      "min": 1,
+      "max": 3,
+      "weight": 1.3
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 2,
+      "max": 4,
+      "weight": 1.3
+     }
+    },
+    {
+     "text": "Me apetece algo con apenas salinidad y con suficiente umami. Pero, por favor, sin exceso de amargor.",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "light",
+       "text": "con apenas salinidad"
+      },
+      {
+       "flavor": "umami",
+       "strength": "medium",
+       "text": "con suficiente umami"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "Pero, por favor, sin exceso de amargor."
+      }
+     ]
+    },
+    "The Fish Medley was not quite my craving. I hope today is different.",
+    "Salado 1–3 · Umami 2–4"
+   ],
+   [
+    {
+     "salty": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.5
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.5
+     },
+     "spicy": {
+      "min": 4,
+      "max": 4,
+      "weight": 1.5
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "Tengo antojo de algo con bastante salinidad, con bastante acidez y con bastante picante. Pero, por favor, sin exceso de amargor.",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "strong",
+       "text": "con bastante salinidad"
+      },
+      {
+       "flavor": "sour",
+       "strength": "strong",
+       "text": "con bastante acidez"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "strong",
+       "text": "con bastante picante"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "Pero, por favor, sin exceso de amargor."
+      }
+     ]
+    },
+    "I did not love my last dish. But everyone deserves a second chance.",
+    "Salado 3–5 · Ácido 3–5 · Picante 4"
+   ]
+  ]
+ },
+ "riddles.id": {
+  "count": 600,
+  "hashes": [
+   "a945604725f8ed03810e",
+   "34ced634f04ca4b5c535"
+  ],
+  "samples": [
+   [
+    {
+     "salty": {
+      "min": 1,
+      "max": 3,
+      "weight": 1.3
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "bitter": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "umami": {
+      "min": 3,
+      "max": 3,
+      "weight": 1.3
+     }
+    },
+    {
+     "text": "Tolong buatkan saya sesuatu dengan sedikit rasa asin dan dengan cukup rasa gurih. Tapi tolong, jangan terlalu banyak kepedasan.",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "light",
+       "text": "dengan sedikit rasa asin"
+      },
+      {
+       "flavor": "umami",
+       "strength": "medium",
+       "text": "dengan cukup rasa gurih"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "avoid",
+       "text": "Tapi tolong, jangan terlalu banyak kepedasan."
+      }
+     ]
+    },
+    "Last time was... interesting. I am giving you another chance.",
+    "Asin 1–3 · Umami 3"
+   ],
+   [
+    {
+     "salty": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.3
+     },
+     "sweet": {
+      "min": 4,
+      "max": 4,
+      "weight": 1.3
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "Saya sedang ingin sesuatu dengan banyak rasa asin dan dengan banyak rasa manis. Tapi tolong, jangan terlalu banyak rasa pahit.",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "strong",
+       "text": "dengan banyak rasa asin"
+      },
+      {
+       "flavor": "sweet",
+       "strength": "strong",
+       "text": "dengan banyak rasa manis"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "Tapi tolong, jangan terlalu banyak rasa pahit."
+      }
+     ]
+    },
+    "The Fish Medley was not quite my craving. I hope today is different.",
+    "Asin 3–5 · Manis 4"
+   ],
+   [
+    {
+     "salty": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sweet": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.5
+     },
+     "sour": {
+      "min": 3,
+      "max": 3,
+      "weight": 1.5
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "Saya ingin mencoba sesuatu dengan banyak rasa manis dan dengan cukup rasa asam. Tapi tolong, jangan terlalu banyak rasa pahit.",
+     "hints": [
+      {
+       "flavor": "sweet",
+       "strength": "strong",
+       "text": "dengan banyak rasa manis"
+      },
+      {
+       "flavor": "sour",
+       "strength": "medium",
+       "text": "dengan cukup rasa asam"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "Tapi tolong, jangan terlalu banyak rasa pahit."
+      }
+     ]
+    },
+    "I did not love my last dish. But everyone deserves a second chance.",
+    "Manis 3–5 · Asam 3"
+   ]
+  ]
+ },
+ "riddles.ja": {
+  "count": 600,
+  "hashes": [
+   "17e59f8d0ffef8d7106c",
+   "fa378032693b0ca7cfa2"
+  ],
+  "samples": [
+   [
+    {
+     "salty": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sweet": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.3
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "bitter": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "umami": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.3
+     }
+    },
+    {
+     "text": "今日は何か甘味がしっかりした、うま味がしっかりした料理が食べたいです。 ただし、辛味は控えめにしてください。",
+     "hints": [
+      {
+       "flavor": "sweet",
+       "strength": "strong",
+       "text": "甘味がしっかりした"
+      },
+      {
+       "flavor": "umami",
+       "strength": "strong",
+       "text": "うま味がしっかりした"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "avoid",
+       "text": "ただし、辛味は控えめにしてください。"
+      }
+     ]
+    },
+    "I came back because I believe in second chances. Do not make me regret it.",
+    "甘味 3–5 · うま味 3–5"
+   ],
+   [
+    {
+     "salty": {
+      "min": 2,
+      "max": 4,
+      "weight": 1.3
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 4,
+      "max": 4,
+      "weight": 1.3
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "少し何か塩味がほどよい、酸味がしっかりした料理が食べたいです。 ただし、苦味は控えめにしてください。",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "medium",
+       "text": "塩味がほどよい"
+      },
+      {
+       "flavor": "sour",
+       "strength": "strong",
+       "text": "酸味がしっかりした"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "ただし、苦味は控えめにしてください。"
+      }
+     ]
+    },
+    "Last time was... interesting. I am giving you another chance.",
+    "塩味 2–4 · 酸味 4"
+   ],
+   [
+    {
+     "salty": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sweet": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.5
+     },
+     "sour": {
+      "min": 2,
+      "max": 4,
+      "weight": 1.5
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "今日は何か甘味がしっかりした、酸味がほどよい料理が食べたいです。 ただし、苦味は控えめにしてください。",
+     "hints": [
+      {
+       "flavor": "sweet",
+       "strength": "strong",
+       "text": "甘味がしっかりした"
+      },
+      {
+       "flavor": "sour",
+       "strength": "medium",
+       "text": "酸味がほどよい"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "ただし、苦味は控えめにしてください。"
+      }
+     ]
+    },
+    "I did not love my last dish. But everyone deserves a second chance.",
+    "甘味 3–5 · 酸味 2–4"
+   ]
+  ]
+ },
+ "riddles.zh": {
+  "count": 600,
+  "hashes": [
+   "7303668c0d3efb796f11",
+   "f1097435747ba19f9204"
+  ],
+  "samples": [
+   [
+    {
+     "salty": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 4,
+      "max": 4,
+      "weight": 1.3
+     },
+     "spicy": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "bitter": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "umami": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.3
+     }
+    },
+    {
+     "text": "我想要一道酸味偏重、鲜味偏重的菜。 不过请避免辣味过重。",
+     "hints": [
+      {
+       "flavor": "sour",
+       "strength": "strong",
+       "text": "酸味偏重"
+      },
+      {
+       "flavor": "umami",
+       "strength": "strong",
+       "text": "鲜味偏重"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "avoid",
+       "text": "不过请避免辣味过重。"
+      }
+     ]
+    },
+    "I did not love my last dish. But everyone deserves a second chance.",
+    "酸味 4 · 鲜味 3–5"
+   ],
+   [
+    {
+     "salty": {
+      "min": 3,
+      "max": 3,
+      "weight": 1.3
+     },
+     "sweet": {
+      "min": 2,
+      "max": 4,
+      "weight": 1.3
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "我想要一道咸味适中、甜味适中的菜。 不过请避免苦味过重。",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "medium",
+       "text": "咸味适中"
+      },
+      {
+       "flavor": "sweet",
+       "strength": "medium",
+       "text": "甜味适中"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "不过请避免苦味过重。"
+      }
+     ]
+    },
+    "Last time was... interesting. I am giving you another chance.",
+    "咸味 3 · 甜味 2–4"
+   ],
+   [
+    {
+     "salty": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sweet": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sour": {
+      "min": 3,
+      "max": 3,
+      "weight": 1.5
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 4,
+      "max": 4,
+      "weight": 1.5
+     }
+    },
+    {
+     "text": "请做一道酸味适中、鲜味偏重的菜。 不过请避免苦味过重。",
+     "hints": [
+      {
+       "flavor": "sour",
+       "strength": "medium",
+       "text": "酸味适中"
+      },
+      {
+       "flavor": "umami",
+       "strength": "strong",
+       "text": "鲜味偏重"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "不过请避免苦味过重。"
+      }
+     ]
+    },
+    "Last time was... interesting. I am giving you another chance.",
+    "酸味 3 · 鲜味 4"
+   ]
+  ]
+ },
+ "riddles.hi": {
+  "count": 600,
+  "hashes": [
+   "a138da3bd37745bdeb5e",
+   "8029b49e9873fc86d0c0"
+  ],
+  "samples": [
+   [
+    {
+     "salty": {
+      "min": 2,
+      "max": 2,
+      "weight": 1.3
+     },
+     "sweet": {
+      "min": 1,
+      "max": 3,
+      "weight": 1.3
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "bitter": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "मुझे नमकीनपन कम, मिठास कम वाली डिश चाहिए। लेकिन तीखापन ज़्यादा न रखें।",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "light",
+       "text": "नमकीनपन कम"
+      },
+      {
+       "flavor": "sweet",
+       "strength": "light",
+       "text": "मिठास कम"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "avoid",
+       "text": "लेकिन तीखापन ज़्यादा न रखें।"
+      }
+     ]
+    },
+    "I did not love my last dish. But everyone deserves a second chance.",
+    "नमकीन 2 · मीठा 1–3"
+   ],
+   [
+    {
+     "salty": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "sweet": {
+      "min": 2,
+      "max": 2,
+      "weight": 1.3
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 3,
+      "max": 3,
+      "weight": 1.3
+     }
+    },
+    {
+     "text": "आज मुझे मिठास कम, स्वादिष्टता संतुलित वाली डिश चाहिए। लेकिन कड़वाहट ज़्यादा न रखें।",
+     "hints": [
+      {
+       "flavor": "sweet",
+       "strength": "light",
+       "text": "मिठास कम"
+      },
+      {
+       "flavor": "umami",
+       "strength": "medium",
+       "text": "स्वादिष्टता संतुलित"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "लेकिन कड़वाहट ज़्यादा न रखें।"
+      }
+     ]
+    },
+    "Last time was... interesting. I am giving you another chance.",
+    "मीठा 2 · उमामी 3"
+   ],
+   [
+    {
+     "salty": {
+      "min": 3,
+      "max": 5,
+      "weight": 1.5
+     },
+     "sweet": {
+      "min": 4,
+      "max": 4,
+      "weight": 1.5
+     },
+     "sour": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     },
+     "spicy": {
+      "min": 3,
+      "max": 3,
+      "weight": 1.5
+     },
+     "bitter": {
+      "min": 0,
+      "max": 0,
+      "weight": 0.42
+     },
+     "umami": {
+      "min": 0,
+      "max": 1,
+      "weight": 0.1
+     }
+    },
+    {
+     "text": "मैं ढूंढ रहा हूँ नमकीनपन ज़्यादा, मिठास ज़्यादा, तीखापन संतुलित वाली डिश चाहिए। लेकिन कड़वाहट ज़्यादा न रखें।",
+     "hints": [
+      {
+       "flavor": "salty",
+       "strength": "strong",
+       "text": "नमकीनपन ज़्यादा"
+      },
+      {
+       "flavor": "sweet",
+       "strength": "strong",
+       "text": "मिठास ज़्यादा"
+      },
+      {
+       "flavor": "spicy",
+       "strength": "medium",
+       "text": "तीखापन संतुलित"
+      },
+      {
+       "flavor": "bitter",
+       "strength": "avoid",
+       "text": "लेकिन कड़वाहट ज़्यादा न रखें।"
+      }
+     ]
+    },
+    "I came back because I believe in second chances. Do not make me regret it.",
+    "नमकीन 3–5 · मीठा 4 · तीखा 3"
+   ]
+  ]
+ },
+ "rollDailyEvent": {
+  "count": 1200,
+  "hashes": [
+   "653e355462ee7ec77fc1",
+   "365d05259ac3a540bc66",
+   "e2b6fce40f700383416d",
+   "d7896b43fadbfa96bcc2"
+  ],
+  "samples": [
+   {
+    "id": "opening_day",
+    "title": "Opening Day",
+    "description": "The sign is painted, the chairs are wiped, and the whole street can smell your first pot of stock. Welcome to DinnerBits.",
+    "hint": "Read each craving, choose ingredients with care, and serve before patience runs out.",
+    "icon": "bell",
+    "accent": "#ffc857",
+    "spawnMultiplier": 1,
+    "patienceMultiplier": 1,
+    "rewardMultiplier": 1,
+    "freshnessBonus": 0
+   },
+   {
+    "id": "birthday",
+    "title": "A Birthday Reservation",
+    "description": "Someone has tied a ribbon around the door handle. A regular is turning another year older and has requested a table for a small, happy celebration.",
+    "hint": "A cozier crowd and generous tips. Make something worth remembering.",
+    "icon": "heart",
+    "accent": "#ffb3cf",
+    "spawnMultiplier": 1.1,
+    "patienceMultiplier": 1.08,
+    "rewardMultiplier": 1.18,
+    "freshnessBonus": 0
+   },
+   {
+    "id": "quiet_evening",
+    "title": "Quiet Evening",
+    "description": "A soft, blue evening settles over the street. The candles burn low and conversation hums at half volume.",
+    "hint": "Fewer guests and slower patience. A good day to experiment.",
+    "icon": "moon",
+    "accent": "#8a7aa8",
+    "spawnMultiplier": 0.78,
+    "patienceMultiplier": 1.15,
+    "rewardMultiplier": 1,
+    "freshnessBonus": 0
+   }
+  ]
+ },
+ "seasonal": {
+  "count": 1200,
+  "hashes": [
+   "6450bfcfdbf699ee206f",
+   "29c1c8b4c88a6877a9a6"
+  ],
+  "samples": [
+   [
+    "chicken",
+    "lime",
+    "sesame_oil"
+   ],
+   [
+    "tomato",
+    "soy_sauce",
+    "truffle"
+   ],
+   [
+    "tomato",
+    "garlic",
+    "black_pepper"
+   ]
+  ]
+ },
+ "derived.upgrades": [
+  [
+   8,
+   2,
+   1,
+   20,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   0
+  ],
+  [
+   8,
+   2,
+   1,
+   20,
+   0.96,
+   1,
+   0.94,
+   1.02,
+   1,
+   0,
+   80,
+   0.8,
+   4.5
+  ],
+  [
+   8,
+   2,
+   1,
+   20,
+   0.92,
+   1,
+   0.88,
+   1.04,
+   1,
+   0,
+   160,
+   0.6,
+   9
+  ],
+  [
+   8,
+   2,
+   1,
+   20,
+   0.88,
+   1,
+   0.8200000000000001,
+   1.06,
+   1,
+   0,
+   240,
+   0.3999999999999999,
+   13.5
+  ],
+  [
+   10,
+   3,
+   1.12,
+   32,
+   0.7,
+   1.1,
+   0.92,
+   1.02,
+   1.1,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   10,
+   3,
+   1.12,
+   32,
+   0.6719999999999999,
+   1.1,
+   0.8648,
+   1.0404,
+   1.1,
+   1,
+   80,
+   0.8,
+   4.5
+  ],
+  [
+   10,
+   3,
+   1.12,
+   32,
+   0.644,
+   1.1,
+   0.8096,
+   1.0608,
+   1.1,
+   1,
+   160,
+   0.6,
+   9
+  ],
+  [
+   10,
+   3,
+   1.12,
+   32,
+   0.616,
+   1.1,
+   0.7544000000000001,
+   1.0812000000000002,
+   1.1,
+   1,
+   240,
+   0.3999999999999999,
+   13.5
+  ],
+  [
+   10,
+   4,
+   1.24,
+   44,
+   0.4,
+   1.2,
+   0.84,
+   1.04,
+   1.2,
+   2,
+   0,
+   1,
+   0
+  ],
+  [
+   10,
+   4,
+   1.24,
+   44,
+   0.384,
+   1.2,
+   0.7896,
+   1.0608,
+   1.2,
+   2,
+   80,
+   0.8,
+   4.5
+  ],
+  [
+   10,
+   4,
+   1.24,
+   44,
+   0.36800000000000005,
+   1.2,
+   0.7392,
+   1.0816000000000001,
+   1.2,
+   2,
+   160,
+   0.6,
+   9
+  ],
+  [
+   10,
+   4,
+   1.24,
+   44,
+   0.35200000000000004,
+   1.2,
+   0.6888000000000001,
+   1.1024,
+   1.2,
+   2,
+   240,
+   0.3999999999999999,
+   13.5
+  ],
+  [
+   10,
+   4,
+   1.3599999999999999,
+   44,
+   0.4,
+   1.3,
+   0.84,
+   1.04,
+   1.2,
+   2,
+   0,
+   1,
+   0
+  ],
+  [
+   10,
+   4,
+   1.3599999999999999,
+   44,
+   0.384,
+   1.3,
+   0.7896,
+   1.0608,
+   1.2,
+   2,
+   80,
+   0.8,
+   4.5
+  ],
+  [
+   10,
+   4,
+   1.3599999999999999,
+   44,
+   0.36800000000000005,
+   1.3,
+   0.7392,
+   1.0816000000000001,
+   1.2,
+   2,
+   160,
+   0.6,
+   9
+  ],
+  [
+   10,
+   4,
+   1.3599999999999999,
+   44,
+   0.35200000000000004,
+   1.3,
+   0.6888000000000001,
+   1.1024,
+   1.2,
+   2,
+   240,
+   0.3999999999999999,
+   13.5
+  ]
+ ],
+ "derived.costs": [
+  [
+   420,
+   672,
+   1075,
+   1720
+  ],
+  [
+   280,
+   448,
+   717,
+   1147
+  ],
+  [
+   550,
+   990,
+   1782,
+   3208
+  ],
+  [
+   220,
+   374,
+   636,
+   1081
+  ],
+  [
+   320,
+   544,
+   925,
+   1572
+  ],
+  [
+   300,
+   480,
+   768,
+   1229
+  ],
+  [
+   380,
+   646,
+   1098,
+   1867
+  ],
+  [
+   340,
+   578,
+   983,
+   1670
+  ],
+  [
+   260,
+   468,
+   842,
+   1516
+  ],
+  [
+   176,
+   14,
+   352,
+   28,
+   528,
+   42
+  ],
+  [
+   209,
+   13,
+   418,
+   26,
+   627,
+   39
+  ],
+  [
+   231,
+   18,
+   462,
+   36,
+   693,
+   54
+  ],
+  [
+   330,
+   26,
+   660,
+   52,
+   990,
+   78
+  ],
+  [
+   143,
+   9,
+   286,
+   18,
+   429,
+   27
+  ]
+ ],
+ "derived.progression": [
+  [
+   1,
+   "Tiny Kitchen",
+   1,
+   {
+    "current": 0,
+    "next": 55,
+    "percent": 0
+   },
+   {
+    "stars": 1,
+    "current": 0,
+    "next": 100,
+    "percent": 0
+   },
+   55
+  ],
+  [
+   1,
+   "Tiny Kitchen",
+   1,
+   {
+    "current": 1,
+    "next": 55,
+    "percent": 1.8181818181818181
+   },
+   {
+    "stars": 1,
+    "current": 1,
+    "next": 100,
+    "percent": 1
+   },
+   55
+  ],
+  [
+   1,
+   "Tiny Kitchen",
+   1,
+   {
+    "current": 54,
+    "next": 55,
+    "percent": 98.18181818181819
+   },
+   {
+    "stars": 1,
+    "current": 54,
+    "next": 100,
+    "percent": 54
+   },
+   55
+  ],
+  [
+   2,
+   "Cozy Restaurant",
+   1,
+   {
+    "current": 0,
+    "next": 95,
+    "percent": 0
+   },
+   {
+    "stars": 1,
+    "current": 55,
+    "next": 100,
+    "percent": 55.00000000000001
+   },
+   150
+  ],
+  [
+   2,
+   "Cozy Restaurant",
+   1,
+   {
+    "current": 44,
+    "next": 95,
+    "percent": 46.31578947368421
+   },
+   {
+    "stars": 1,
+    "current": 99,
+    "next": 100,
+    "percent": 99
+   },
+   150
+  ],
+  [
+   2,
+   "Cozy Restaurant",
+   2,
+   {
+    "current": 45,
+    "next": 95,
+    "percent": 47.368421052631575
+   },
+   {
+    "stars": 2,
+    "current": 0,
+    "next": 180,
+    "percent": 0
+   },
+   150
+  ],
+  [
+   2,
+   "Cozy Restaurant",
+   2,
+   {
+    "current": 94,
+    "next": 95,
+    "percent": 98.94736842105263
+   },
+   {
+    "stars": 2,
+    "current": 49,
+    "next": 180,
+    "percent": 27.22222222222222
+   },
+   150
+  ],
+  [
+   3,
+   "Neighborhood Favorite",
+   2,
+   {
+    "current": 0,
+    "next": 150,
+    "percent": 0
+   },
+   {
+    "stars": 2,
+    "current": 50,
+    "next": 180,
+    "percent": 27.77777777777778
+   },
+   300
+  ],
+  [
+   3,
+   "Neighborhood Favorite",
+   3,
+   {
+    "current": 130,
+    "next": 150,
+    "percent": 86.66666666666667
+   },
+   {
+    "stars": 3,
+    "current": 0,
+    "next": 240,
+    "percent": 0
+   },
+   300
+  ],
+  [
+   4,
+   "Popular Bistro",
+   3,
+   {
+    "current": 0,
+    "next": 200,
+    "percent": 0
+   },
+   {
+    "stars": 3,
+    "current": 20,
+    "next": 240,
+    "percent": 8.333333333333332
+   },
+   500
+  ],
+  [
+   5,
+   "Gourmet Kitchen",
+   3,
+   {
+    "current": 19,
+    "next": 250,
+    "percent": 7.6
+   },
+   {
+    "stars": 3,
+    "current": 239,
+    "next": 240,
+    "percent": 99.58333333333333
+   },
+   750
+  ],
+  [
+   5,
+   "Gourmet Kitchen",
+   4,
+   {
+    "current": 20,
+    "next": 250,
+    "percent": 8
+   },
+   {
+    "stars": 4,
+    "current": 0,
+    "next": 280,
+    "percent": 0
+   },
+   750
+  ],
+  [
+   6,
+   "Famous Restaurant",
+   4,
+   {
+    "current": 0,
+    "next": 300,
+    "percent": 0
+   },
+   {
+    "stars": 4,
+    "current": 230,
+    "next": 280,
+    "percent": 82.14285714285714
+   },
+   1050
+  ],
+  [
+   6,
+   "Famous Restaurant",
+   5,
+   {
+    "current": 50,
+    "next": 300,
+    "percent": 16.666666666666664
+   },
+   {
+    "stars": 5,
+    "current": 800,
+    "next": null,
+    "percent": 100
+   },
+   1050
+  ],
+  [
+   6,
+   "Famous Restaurant",
+   5,
+   {
+    "current": 299,
+    "next": 300,
+    "percent": 99.66666666666667
+   },
+   {
+    "stars": 5,
+    "current": 1049,
+    "next": null,
+    "percent": 100
+   },
+   1050
+  ],
+  [
+   7,
+   "Master Chef",
+   5,
+   {
+    "current": 0,
+    "next": 350,
+    "percent": 0
+   },
+   {
+    "stars": 5,
+    "current": 1050,
+    "next": null,
+    "percent": 100
+   },
+   1400
+  ],
+  [
+   7,
+   "Master Chef",
+   5,
+   {
+    "current": 349,
+    "next": 350,
+    "percent": 99.71428571428571
+   },
+   {
+    "stars": 5,
+    "current": 1399,
+    "next": null,
+    "percent": 100
+   },
+   1400
+  ],
+  [
+   8,
+   "Culinary Legend",
+   5,
+   {
+    "current": 0,
+    "next": null,
+    "percent": 100
+   },
+   {
+    "stars": 5,
+    "current": 1400,
+    "next": null,
+    "percent": 100
+   },
+   null
+  ],
+  [
+   8,
+   "Culinary Legend",
+   5,
+   {
+    "current": 7600,
+    "next": null,
+    "percent": 100
+   },
+   {
+    "stars": 5,
+    "current": 9000,
+    "next": null,
+    "percent": 100
+   },
+   null
+  ]
+ ],
+ "derived.cookingAndMarket": [
+  [
+   9.7,
+   9.5,
+   6
+  ],
+  [
+   8.7,
+   8.5,
+   6
+  ],
+  [
+   7.8,
+   7.8,
+   6
+  ],
+  [
+   7.1,
+   7.1,
+   6
+  ],
+  [
+   12.4,
+   12.5,
+   24
+  ],
+  [
+   11.1,
+   11.3,
+   24
+  ],
+  [
+   10,
+   10.3,
+   24
+  ],
+  [
+   9.1,
+   9.5,
+   24
+  ],
+  [
+   15.1,
+   15.6,
+   51
+  ],
+  [
+   13.5,
+   14.1,
+   51
+  ],
+  [
+   12.2,
+   12.8,
+   51
+  ],
+  [
+   11.1,
+   11.8,
+   51
+  ],
+  [
+   17.8,
+   18.7,
+   91
+  ],
+  [
+   15.9,
+   16.9,
+   91
+  ],
+  [
+   14.4,
+   15.4,
+   91
+  ],
+  [
+   13.1,
+   14.1,
+   91
+  ],
+  [
+   20.5,
+   21.8,
+   135
+  ],
+  [
+   18.3,
+   19.7,
+   135
+  ],
+  [
+   16.5,
+   17.9,
+   135
+  ],
+  [
+   15.1,
+   16.4,
+   135
+  ],
+  [
+   23.2,
+   24.9,
+   194
+  ],
+  [
+   20.7,
+   22.5,
+   194
+  ],
+  [
+   18.7,
+   20.4,
+   194
+  ],
+  [
+   17.1,
+   18.8,
+   194
+  ]
+ ],
+ "derived.dayStars": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   2,
+   3,
+   4,
+   4,
+   4
+  ],
+  [
+   2,
+   3,
+   4,
+   4,
+   4
+  ],
+  [
+   2,
+   3,
+   4,
+   5,
+   5
+  ],
+  [
+   2,
+   3,
+   4,
+   5,
+   5
+  ]
+ ],
+ "derived.difficulty": [
+  {
+   "patience": 1.3,
+   "spawn": 1.18,
+   "reward": 1,
+   "tolerance": 3
+  },
+  {
+   "patience": 1,
+   "spawn": 1,
+   "reward": 1,
+   "tolerance": 0
+  },
+  {
+   "patience": 0.8,
+   "spawn": 0.82,
+   "reward": 1.1,
+   "tolerance": -2
+  }
+ ],
+ "playthrough.cozy": {
+  "days": [
+   {
+    "day": 1,
+    "event": "opening_day",
+    "coins": 960,
+    "reputation": 96,
+    "level": 2,
+    "served": 10,
+    "perfect": 8,
+    "failed": 4,
+    "waste": 6,
+    "visits": 0,
+    "state": "8ff6b4d42c63d3e3b973",
+    "toasts": "de125a0b956c5dd480e6"
+   },
+   {
+    "day": 2,
+    "event": "anniversary",
+    "coins": 1250,
+    "reputation": 164,
+    "level": 3,
+    "served": 21,
+    "perfect": 12,
+    "failed": 9,
+    "waste": 69,
+    "visits": 0,
+    "state": "5b0cebf83510c661367f",
+    "toasts": "854ea5bc39faa6178cbd"
+   },
+   {
+    "day": 3,
+    "event": null,
+    "coins": 838,
+    "reputation": 198,
+    "level": 3,
+    "served": 28,
+    "perfect": 15,
+    "failed": 16,
+    "waste": 170,
+    "visits": 0,
+    "state": "0527c9f077be392df2c7",
+    "toasts": "ae8115f96e8f7632290d"
+   },
+   {
+    "day": 4,
+    "event": null,
+    "coins": 594,
+    "reputation": 247,
+    "level": 3,
+    "served": 35,
+    "perfect": 20,
+    "failed": 22,
+    "waste": 207,
+    "visits": 0,
+    "state": "d2b78f94b47f7a9eac0f",
+    "toasts": "1a22b6b60702ddaba797"
+   },
+   {
+    "day": 5,
+    "event": "critic_rumor",
+    "coins": 1196,
+    "reputation": 313,
+    "level": 4,
+    "served": 45,
+    "perfect": 23,
+    "failed": 25,
+    "waste": 254,
+    "visits": 0,
+    "state": "8a1a14fc1ec16b159858",
+    "toasts": "16f49826656f54a19013"
+   },
+   {
+    "day": 6,
+    "event": null,
+    "coins": 487,
+    "reputation": 366,
+    "level": 4,
+    "served": 53,
+    "perfect": 26,
+    "failed": 30,
+    "waste": 365,
+    "visits": 0,
+    "state": "92e869e5cc1631c9f96a",
+    "toasts": "a8042be115e8c244d8b1"
+   },
+   {
+    "day": 7,
+    "event": "food_festival",
+    "coins": 1048,
+    "reputation": 481,
+    "level": 4,
+    "served": 69,
+    "perfect": 29,
+    "failed": 32,
+    "waste": 369,
+    "visits": 0,
+    "state": "d797e223b8546deadb03",
+    "toasts": "a1d27278d8e4863ac4e3"
+   },
+   {
+    "day": 8,
+    "event": null,
+    "coins": 710,
+    "reputation": 583,
+    "level": 5,
+    "served": 79,
+    "perfect": 35,
+    "failed": 35,
+    "waste": 406,
+    "visits": 0,
+    "state": "47f373be158aebce14bc",
+    "toasts": "df80964e0017eed8a1a4"
+   },
+   {
+    "day": 9,
+    "event": "critic_rumor",
+    "coins": 1128,
+    "reputation": 696,
+    "level": 5,
+    "served": 90,
+    "perfect": 40,
+    "failed": 37,
+    "waste": 414,
+    "visits": 0,
+    "state": "7cf36cfd03554e5e7e8b",
+    "toasts": "220c04a8c4038d7e3478"
+   },
+   {
+    "day": 10,
+    "event": "rainy_rush",
+    "coins": 1258,
+    "reputation": 835,
+    "level": 6,
+    "served": 104,
+    "perfect": 48,
+    "failed": 41,
+    "waste": 445,
+    "visits": 0,
+    "state": "c4ddce6d10fc142742ed",
+    "toasts": "63726e26b929573994da"
+   },
+   {
+    "day": 11,
+    "event": "food_festival",
+    "coins": 1219,
+    "reputation": 915,
+    "level": 6,
+    "served": 114,
+    "perfect": 54,
+    "failed": 49,
+    "waste": 508,
+    "visits": 0,
+    "state": "a7af597ad8c860fa0d9c",
+    "toasts": "2055cc57e88a3fc7f821"
+   },
+   {
+    "day": 12,
+    "event": null,
+    "coins": 900,
+    "reputation": 991,
+    "level": 6,
+    "served": 124,
+    "perfect": 59,
+    "failed": 54,
+    "waste": 532,
+    "visits": 0,
+    "state": "4d572135a928bd14fda0",
+    "toasts": "c6f369c42af64b78392e"
+   },
+   {
+    "day": 13,
+    "event": "critic_rumor",
+    "coins": 976,
+    "reputation": 1068,
+    "level": 7,
+    "served": 135,
+    "perfect": 63,
+    "failed": 57,
+    "waste": 586,
+    "visits": 0,
+    "state": "90e22946cf09503f6393",
+    "toasts": "d22287f29fb7716f5d1a"
+   },
+   {
+    "day": 14,
+    "event": "opening_day",
+    "coins": 1269,
+    "reputation": 1139,
+    "level": 7,
+    "served": 146,
+    "perfect": 65,
+    "failed": 61,
+    "waste": 647,
+    "visits": 0,
+    "state": "732e5047e71da847ae24",
+    "toasts": "d60e51c66dbf2da86d98"
+   },
+   {
+    "day": 15,
+    "event": null,
+    "coins": 792,
+    "reputation": 1207,
+    "level": 7,
+    "served": 154,
+    "perfect": 70,
+    "failed": 67,
+    "waste": 698,
+    "visits": 0,
+    "state": "1ab81cc4f60cbeac2366",
+    "toasts": "3022df406562d0a51d02"
+   },
+   {
+    "day": 16,
+    "event": null,
+    "coins": 719,
+    "reputation": 1291,
+    "level": 7,
+    "served": 165,
+    "perfect": 75,
+    "failed": 71,
+    "waste": 757,
+    "visits": 0,
+    "state": "e73c07be1be9dd60cced",
+    "toasts": "14fb9ff054e2001085b4"
+   }
+  ],
+  "achievements": [
+   "first_plate",
+   "perfect_bite",
+   "speed_service",
+   "regulars",
+   "ten_tables",
+   "neighborhood_favorite",
+   "coin_purse",
+   "flavor_scholar",
+   "three_stars",
+   "fifty_plates",
+   "one_week",
+   "mystery_solved",
+   "critics_choice",
+   "synergy_master"
+  ],
+  "upgrades": {
+   "better_stove": 2,
+   "larger_pantry": 2,
+   "decoration": 1,
+   "recipe_notebook": 1,
+   "premium_fridge": 1
+  },
+  "employees": {},
+  "relationships": "50832798784082ef9e0e",
+  "cloud": {
+   "POST /api/v1/game/save/": 858,
+   "POST /api/v1/game/orders/": 165,
+   "POST /api/v1/game/reports/": 16
+  },
+  "storageKeys": [
+   "dinnerbits.player-token.v1",
+   "dinnerbits.save.auto.v1",
+   "dinnerbits.save.backup.v1",
+   "dinnerbits.settings.v1"
+  ]
+ },
+ "reload.cozy": "9e22ee82597e836edba8",
+ "playthrough.classic": {
+  "days": [
+   {
+    "day": 1,
+    "event": "opening_day",
+    "coins": 555,
+    "reputation": 12,
+    "level": 1,
+    "served": 9,
+    "perfect": 0,
+    "failed": 6,
+    "waste": 34,
+    "visits": 0,
+    "state": "03699f1bc51daae60020",
+    "toasts": "4a8a05de6eafe4a5563c"
+   },
+   {
+    "day": 2,
+    "event": null,
+    "coins": 687,
+    "reputation": 80,
+    "level": 2,
+    "served": 19,
+    "perfect": 4,
+    "failed": 10,
+    "waste": 78,
+    "visits": 0,
+    "state": "bc583e85e0ad7675a31f",
+    "toasts": "1b48d17dd97ee6b38595"
+   },
+   {
+    "day": 3,
+    "event": null,
+    "coins": 847,
+    "reputation": 158,
+    "level": 3,
+    "served": 30,
+    "perfect": 8,
+    "failed": 15,
+    "waste": 115,
+    "visits": 0,
+    "state": "c40a2a17920cde77a1c3",
+    "toasts": "0f0143f8c195432e31b5"
+   },
+   {
+    "day": 4,
+    "event": "food_festival",
+    "coins": 1843,
+    "reputation": 254,
+    "level": 3,
+    "served": 44,
+    "perfect": 11,
+    "failed": 22,
+    "waste": 189,
+    "visits": 0,
+    "state": "aca13b5777a598ddfae4",
+    "toasts": "d9791b749d87bfbbdc9d"
+   },
+   {
+    "day": 5,
+    "event": "critic_rumor",
+    "coins": 1013,
+    "reputation": 316,
+    "level": 4,
+    "served": 54,
+    "perfect": 12,
+    "failed": 27,
+    "waste": 295,
+    "visits": 0,
+    "state": "7530b25a18c194936730",
+    "toasts": "770daeadc0cc284537dd"
+   },
+   {
+    "day": 6,
+    "event": null,
+    "coins": 560,
+    "reputation": 350,
+    "level": 4,
+    "served": 61,
+    "perfect": 16,
+    "failed": 35,
+    "waste": 366,
+    "visits": 0,
+    "state": "99e25c330c213c94af4e",
+    "toasts": "e129b4f14c056906646d"
+   },
+   {
+    "day": 7,
+    "event": "food_festival",
+    "coins": 1134,
+    "reputation": 427,
+    "level": 4,
+    "served": 75,
+    "perfect": 20,
+    "failed": 42,
+    "waste": 453,
+    "visits": 0,
+    "state": "a29fcf46b6440ece3951",
+    "toasts": "8cf61f0feadbee3e2bf2"
+   },
+   {
+    "day": 8,
+    "event": "birthday",
+    "coins": 1134,
+    "reputation": 516,
+    "level": 5,
+    "served": 89,
+    "perfect": 24,
+    "failed": 46,
+    "waste": 546,
+    "visits": 0,
+    "state": "48f0198561b20c9c4734",
+    "toasts": "43176403da7568aee4c7"
+   },
+   {
+    "day": 9,
+    "event": "birthday",
+    "coins": 733,
+    "reputation": 593,
+    "level": 5,
+    "served": 102,
+    "perfect": 25,
+    "failed": 50,
+    "waste": 582,
+    "visits": 0,
+    "state": "96faa132bcae8d49b56a",
+    "toasts": "f432c78b2e6e84c213c1"
+   },
+   {
+    "day": 10,
+    "event": null,
+    "coins": 901,
+    "reputation": 663,
+    "level": 5,
+    "served": 113,
+    "perfect": 29,
+    "failed": 56,
+    "waste": 612,
+    "visits": 0,
+    "state": "6390ed824d8acbad1926",
+    "toasts": "7fb985bd54f1ac10b067"
+   },
+   {
+    "day": 11,
+    "event": "shortage",
+    "coins": 786,
+    "reputation": 735,
+    "level": 5,
+    "served": 123,
+    "perfect": 31,
+    "failed": 60,
+    "waste": 678,
+    "visits": 0,
+    "state": "4e55cda0e0b881e0b25f",
+    "toasts": "b0d1b6020e372637d55d"
+   },
+   {
+    "day": 12,
+    "event": null,
+    "coins": 828,
+    "reputation": 789,
+    "level": 6,
+    "served": 133,
+    "perfect": 33,
+    "failed": 65,
+    "waste": 690,
+    "visits": 0,
+    "state": "63002aabb8b3a077bb4d",
+    "toasts": "f05ab89382bd8aecffb6"
+   },
+   {
+    "day": 13,
+    "event": null,
+    "coins": 793,
+    "reputation": 842,
+    "level": 6,
+    "served": 144,
+    "perfect": 34,
+    "failed": 70,
+    "waste": 743,
+    "visits": 0,
+    "state": "d9cf90682f577a8afd45",
+    "toasts": "b422cd004bf323003d85"
+   },
+   {
+    "day": 14,
+    "event": "opening_day",
+    "coins": 736,
+    "reputation": 938,
+    "level": 6,
+    "served": 155,
+    "perfect": 41,
+    "failed": 75,
+    "waste": 811,
+    "visits": 0,
+    "state": "d4c40b940461567a1ad3",
+    "toasts": "c2c1857067be2c96d99f"
+   },
+   {
+    "day": 15,
+    "event": null,
+    "coins": 783,
+    "reputation": 1007,
+    "level": 6,
+    "served": 165,
+    "perfect": 45,
+    "failed": 81,
+    "waste": 820,
+    "visits": 0,
+    "state": "87e29c30c52fc84ff5d8",
+    "toasts": "88825db4cbb570bd9f24"
+   },
+   {
+    "day": 16,
+    "event": "heatwave",
+    "coins": 958,
+    "reputation": 1119,
+    "level": 7,
+    "served": 180,
+    "perfect": 50,
+    "failed": 85,
+    "waste": 838,
+    "visits": 0,
+    "state": "dccf94fef514b0476e5d",
+    "toasts": "ed02378a02855eaa923b"
+   }
+  ],
+  "achievements": [
+   "first_plate",
+   "regulars",
+   "speed_service",
+   "perfect_bite",
+   "ten_tables",
+   "neighborhood_favorite",
+   "coin_purse",
+   "flavor_scholar",
+   "three_stars",
+   "fifty_plates",
+   "one_week"
+  ],
+  "upgrades": {
+   "better_stove": 1,
+   "better_furniture": 1,
+   "fast_counter": 1
+  },
+  "employees": {
+   "waiter": {
+    "level": 1
+   },
+   "pantry_manager": {
+    "level": 2
+   },
+   "cleaner": {
+    "level": 1
+   }
+  },
+  "relationships": "ff9bea67413ada2d5d66",
+  "cloud": {
+   "POST /api/v1/game/save/": 894,
+   "POST /api/v1/game/orders/": 180,
+   "POST /api/v1/game/reports/": 16
+  },
+  "storageKeys": [
+   "dinnerbits.player-token.v1",
+   "dinnerbits.save.auto.v1",
+   "dinnerbits.save.backup.v1",
+   "dinnerbits.settings.v1"
+  ]
+ },
+ "reload.classic": "e27e5bbfff566ca803d9",
+ "playthrough.chaotic": {
+  "days": [
+   {
+    "day": 1,
+    "event": "opening_day",
+    "coins": 1181,
+    "reputation": 78,
+    "level": 2,
+    "served": 14,
+    "perfect": 3,
+    "failed": 4,
+    "waste": 20,
+    "visits": 0,
+    "state": "01c1e00187a9988d2f2b",
+    "toasts": "aa8d91645fadc5128ec9"
+   },
+   {
+    "day": 2,
+    "event": "food_festival",
+    "coins": 1123,
+    "reputation": 102,
+    "level": 2,
+    "served": 32,
+    "perfect": 6,
+    "failed": 11,
+    "waste": 81,
+    "visits": 0,
+    "state": "de3eba2dd6a53b701acc",
+    "toasts": "f1efe319682a295d0570"
+   },
+   {
+    "day": 3,
+    "event": null,
+    "coins": 1275,
+    "reputation": 203,
+    "level": 3,
+    "served": 47,
+    "perfect": 10,
+    "failed": 15,
+    "waste": 97,
+    "visits": 0,
+    "state": "35447e58a4343ce7c363",
+    "toasts": "d93e339b5be4ffc9a435"
+   },
+   {
+    "day": 4,
+    "event": null,
+    "coins": 837,
+    "reputation": 263,
+    "level": 3,
+    "served": 58,
+    "perfect": 13,
+    "failed": 21,
+    "waste": 158,
+    "visits": 0,
+    "state": "fe2a278eb205d78bc330",
+    "toasts": "4f2e90f196c95e90ffe5"
+   },
+   {
+    "day": 5,
+    "event": "critic_rumor",
+    "coins": 1167,
+    "reputation": 362,
+    "level": 4,
+    "served": 73,
+    "perfect": 16,
+    "failed": 24,
+    "waste": 206,
+    "visits": 0,
+    "state": "57158c77b4c3b0c72b17",
+    "toasts": "2ab0345c9ee657893994"
+   },
+   {
+    "day": 6,
+    "event": "critic_rumor",
+    "coins": 1110,
+    "reputation": 474,
+    "level": 4,
+    "served": 86,
+    "perfect": 23,
+    "failed": 29,
+    "waste": 235,
+    "visits": 0,
+    "state": "e37e6f1e9fea3ad7022f",
+    "toasts": "dac57a48ac63fe4b0928"
+   },
+   {
+    "day": 7,
+    "event": "food_festival",
+    "coins": 1552,
+    "reputation": 584,
+    "level": 5,
+    "served": 104,
+    "perfect": 29,
+    "failed": 37,
+    "waste": 268,
+    "visits": 0,
+    "state": "9e903108759b895f9e3a",
+    "toasts": "0336f52c4aaab58b9eca"
+   },
+   {
+    "day": 8,
+    "event": null,
+    "coins": 1267,
+    "reputation": 711,
+    "level": 5,
+    "served": 120,
+    "perfect": 35,
+    "failed": 41,
+    "waste": 291,
+    "visits": 0,
+    "state": "4718a6ec5ea3c540303b",
+    "toasts": "6b1055835bd49cc49e08"
+   },
+   {
+    "day": 9,
+    "event": "anniversary",
+    "coins": 1611,
+    "reputation": 883,
+    "level": 6,
+    "served": 139,
+    "perfect": 45,
+    "failed": 46,
+    "waste": 361,
+    "visits": 0,
+    "state": "6c5e689ddc8693350009",
+    "toasts": "b7d6e0de3cb83f11795d"
+   },
+   {
+    "day": 10,
+    "event": "birthday",
+    "coins": 1135,
+    "reputation": 941,
+    "level": 6,
+    "served": 151,
+    "perfect": 47,
+    "failed": 56,
+    "waste": 420,
+    "visits": 0,
+    "state": "aa2abd053cbb7aa13f14",
+    "toasts": "c068c46a66eb71125fa8"
+   },
+   {
+    "day": 11,
+    "event": null,
+    "coins": 972,
+    "reputation": 1082,
+    "level": 7,
+    "served": 167,
+    "perfect": 55,
+    "failed": 60,
+    "waste": 450,
+    "visits": 0,
+    "state": "f635405ec00e17fc3499",
+    "toasts": "356acbd00699e4451cd8"
+   },
+   {
+    "day": 12,
+    "event": "harvest_day",
+    "coins": 1549,
+    "reputation": 1229,
+    "level": 7,
+    "served": 184,
+    "perfect": 62,
+    "failed": 64,
+    "waste": 459,
+    "visits": 0,
+    "state": "f572e2c00278d9ba47ae",
+    "toasts": "e3e6bf173430e3d6c5aa"
+   },
+   {
+    "day": 13,
+    "event": "anniversary",
+    "coins": 1941,
+    "reputation": 1376,
+    "level": 7,
+    "served": 203,
+    "perfect": 67,
+    "failed": 71,
+    "waste": 487,
+    "visits": 0,
+    "state": "8164c444175cec6d4cba",
+    "toasts": "3040d3a0e68f1987ee31"
+   },
+   {
+    "day": 14,
+    "event": "opening_day",
+    "coins": 1774,
+    "reputation": 1489,
+    "level": 8,
+    "served": 217,
+    "perfect": 74,
+    "failed": 77,
+    "waste": 517,
+    "visits": 0,
+    "state": "4cf24d055b51b09120f0",
+    "toasts": "caedd0d0af0ad7f3389e"
+   },
+   {
+    "day": 15,
+    "event": null,
+    "coins": 1481,
+    "reputation": 1648,
+    "level": 8,
+    "served": 234,
+    "perfect": 83,
+    "failed": 81,
+    "waste": 537,
+    "visits": 0,
+    "state": "5c7d0bb4c4d419e367a2",
+    "toasts": "b4eeceb252c42f51e9db"
+   },
+   {
+    "day": 16,
+    "event": null,
+    "coins": 1183,
+    "reputation": 1756,
+    "level": 8,
+    "served": 247,
+    "perfect": 88,
+    "failed": 89,
+    "waste": 552,
+    "visits": 0,
+    "state": "66107994c327192df6d6",
+    "toasts": "ecc9d3ad34022f3dd79c"
+   }
+  ],
+  "achievements": [
+   "first_plate",
+   "perfect_bite",
+   "regulars",
+   "ten_tables",
+   "coin_purse",
+   "synergy_master",
+   "speed_service",
+   "neighborhood_favorite",
+   "flavor_scholar",
+   "fifty_plates",
+   "three_stars",
+   "one_week",
+   "mystery_solved",
+   "critics_choice",
+   "master_chef"
+  ],
+  "upgrades": {
+   "better_stove": 1,
+   "larger_pantry": 1,
+   "premium_fridge": 2,
+   "decoration": 2,
+   "fast_counter": 2,
+   "recipe_notebook": 1,
+   "extra_tables": 1,
+   "better_furniture": 1
+  },
+  "employees": {
+   "cleaner": {
+    "level": 2
+   },
+   "assistant_chef": {
+    "level": 1
+   },
+   "waiter": {
+    "level": 2
+   },
+   "pantry_manager": {
+    "level": 2
+   }
+  },
+  "relationships": "8b545ecd4d17db9baccc",
+  "cloud": {
+   "POST /api/v1/game/save/": 972,
+   "POST /api/v1/game/orders/": 247,
+   "POST /api/v1/game/reports/": 16
+  },
+  "storageKeys": [
+   "dinnerbits.player-token.v1",
+   "dinnerbits.save.auto.v1",
+   "dinnerbits.save.backup.v1",
+   "dinnerbits.settings.v1"
+  ]
+ },
+ "reload.chaotic": "de2792051882935d950a"
+}

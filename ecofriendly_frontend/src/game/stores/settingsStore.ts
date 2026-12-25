@@ -16,6 +16,7 @@ interface SettingsStore extends SettingsState {
   toggleCloudSync: () => void;
   setGameplayDifficulty: (value: GameDifficulty) => void;
   toggleShowFlavorNumbers: () => void;
+  toggleStoryScenes: () => void;
   setLanguage: (value: Language) => void;
   resetSettings: () => void;
 }
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   cloudSync: true,
   gameplayDifficulty: "classic",
   showFlavorNumbers: true,
+  storyScenes: true,
   language: DEFAULT_LANGUAGE,
 };
 
@@ -58,6 +60,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setGameplayDifficulty: (value) => set({ gameplayDifficulty: value }),
       toggleShowFlavorNumbers: () =>
         set((state) => ({ showFlavorNumbers: !state.showFlavorNumbers })),
+      toggleStoryScenes: () => set((state) => ({ storyScenes: !state.storyScenes })),
       setLanguage: (value) => {
         setLanguage(value);
         set({ language: value });
@@ -82,6 +85,7 @@ export const useSettingsStore = create<SettingsStore>()(
         cloudSync: state.cloudSync,
         gameplayDifficulty: state.gameplayDifficulty,
         showFlavorNumbers: state.showFlavorNumbers,
+        storyScenes: state.storyScenes,
         language: state.language,
       }),
       onRehydrateStorage: () => (state) => {

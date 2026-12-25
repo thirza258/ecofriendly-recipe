@@ -1,5 +1,13 @@
-import type { Ingredient, FlavorKey } from "../domain/types";
-import { FLAVOR_INGREDIENT_ICONS, PixelSprite, getDishSprite, getIngredientSprite } from "./sprites";
+import type { CategoryDefinition, Ingredient, FlavorKey } from "../domain/types";
+import { useRules } from "../hooks/useRules";
+import { t } from "../i18n";
+import {
+  FLAVOR_INGREDIENT_ICONS,
+  PixelSprite,
+  customSprite,
+  getDishSprite,
+  getIngredientSprite,
+} from "./sprites";
 
 export function IngredientIcon({
   ingredient,
@@ -12,12 +20,27 @@ export function IngredientIcon({
 }) {
   return (
     <PixelSprite
-      sprite={getIngredientSprite(ingredient.shape, ingredient.colors)}
+      sprite={
+        ingredient.sprite
+          ? customSprite(ingredient.sprite)
+          : getIngredientSprite(ingredient.shape, ingredient.colors)
+      }
       size={size}
       className={className}
       alt={ingredient.name}
     />
   );
+}
+
+/** A category's icon shape in its own color. Its name always stands next to it. */
+export function CategoryIcon({
+  category: { icon, color },
+  size = 11,
+}: {
+  category: Pick<CategoryDefinition, "icon" | "color">;
+  size?: number;
+}) {
+  return <PixelSprite sprite={getIngredientSprite(icon, [color, color, "#3a2b46", color])} size={size} />;
 }
 
 export function FlavorIcon({
@@ -29,13 +52,14 @@ export function FlavorIcon({
   size?: number;
   className?: string;
 }) {
-  const art = FLAVOR_INGREDIENT_ICONS[flavor];
+  const { icon, label } = useRules().flavors[flavor];
+  const art = FLAVOR_INGREDIENT_ICONS[icon];
   return (
     <PixelSprite
       sprite={getIngredientSprite(art.shape, art.colors)}
       size={size}
       className={className}
-      alt={flavor}
+      alt={label}
     />
   );
 }
@@ -49,12 +73,13 @@ export function DishIcon({
   size?: number;
   className?: string;
 }) {
+  const colors = useRules().flavors[flavor];
   return (
     <PixelSprite
-      sprite={getDishSprite(flavor)}
+      sprite={getDishSprite(colors)}
       size={size}
       className={className}
-      alt="Finished dish"
+      alt={t("Finished dish")}
     />
   );
 }

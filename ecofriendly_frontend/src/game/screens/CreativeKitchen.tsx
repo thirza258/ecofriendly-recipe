@@ -8,6 +8,7 @@ import {
 } from "../domain/ingredients";
 import { FLAVORS, FLAVOR_ORDER } from "../domain/flavors";
 import { CUSTOMERS } from "../domain/customers";
+import { OFFICIAL_RULES } from "../domain/configuration/configResolver";
 import { generateFlavorTarget, generateRiddle } from "../domain/orders";
 import { computeDish, evaluateDish, GRADE_COLORS, GRADE_LABELS } from "../domain/flavorEngine";
 import { makeSeed, mulberry32 } from "../domain/rng";
@@ -23,10 +24,16 @@ import { useDocumentTitle } from "../hooks/useEnvironment";
 import { IngredientIcon, FlavorIcon, DishIcon } from "../sprites/food";
 import { PixelIcon } from "../sprites/icons";
 import { FlavorRows, MatchBadge, TargetFlavorChips } from "../components/ui/FlavorUI";
+import { onDemand } from "../components/ui/onDemand";
 import { playSfx } from "../services/audio";
 import { scoreFlavorAgainstTarget } from "../domain/flavorEngine";
 import { CustomerSprite } from "../sprites/sprites";
 import { t } from "../i18n";
+
+// Most visits only use the sandbox, so the laboratory loads on demand.
+const LaboratoryPanel = onDemand("panel", () =>
+  import("../components/flavor-laboratory/LaboratoryPanel").then((module) => module.LaboratoryPanel),
+);
 
 interface Practice {
   archetype: CustomerArchetype;
@@ -37,8 +44,8 @@ interface Practice {
 function makePractice(): Practice {
   const archetype = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
   const rng = mulberry32(Math.floor(Math.random() * 2_000_000_000) + 1);
-  const target = generateFlavorTarget(archetype, rng, 5);
-  const riddle = generateRiddle(target, archetype, rng);
+  const target = generateFlavorTarget(archetype, rng, 5, OFFICIAL_RULES);
+  const riddle = generateRiddle(target, archetype, rng, OFFICIAL_RULES);
   return { archetype, target, riddle };
 }
 
@@ -54,6 +61,7 @@ export function CreativeKitchen() {
   const [pot, setPot] = useState<SlotIngredient[]>([]);
   const [practice, setPractice] = useState<Practice>(() => makePractice());
   const [judged, setJudged] = useState<DishEvaluation | null>(null);
+  const [view, setView] = useState<"sandbox" | "laboratory">("sandbox");
 
   useEffect(() => {
     setPractice((current) => ({
@@ -62,6 +70,7 @@ export function CreativeKitchen() {
         current.target,
         current.archetype,
         mulberry32(makeSeed(current.archetype.id, language, "practice")),
+        OFFICIAL_RULES,
       ),
     }));
   }, [language]);
@@ -92,8 +101,12 @@ export function CreativeKitchen() {
       })),
     [pot],
   );
-  const calculation = useMemo(() => computeDish(recipe), [recipe]);
-  const match = scoreFlavorAgainstTarget(calculation.flavors, practice.target).score;
+  const calculation = useMemo(() => computeDish(recipe, OFFICIAL_RULES), [recipe]);
+  const match = scoreFlavorAgainstTarget(
+    calculation.flavors,
+    practice.target,
+    OFFICIAL_RULES,
+  ).score;
 
   const add = (id: string) => {
     const existing = pot.find((item) => item.ingredientId === id);
@@ -155,17 +168,21 @@ export function CreativeKitchen() {
 
   const judge = () => {
     if (pot.length === 0) return;
-    const evaluation = evaluateDish(recipe, {
-      archetype: practice.archetype,
-      target: practice.target,
-      patienceRemaining: practice.archetype.patience,
-      patienceMax: practice.archetype.patience,
-      loyalty: 0,
-      event: null,
-      notebookLevel: 0,
-      difficultyTolerance: 0,
-      staffBonus: 0,
-    });
+    const evaluation = evaluateDish(
+      recipe,
+      {
+        archetype: practice.archetype,
+        target: practice.target,
+        patienceRemaining: practice.archetype.patience,
+        patienceMax: practice.archetype.patience,
+        loyalty: 0,
+        event: null,
+        notebookLevel: 0,
+        difficultyTolerance: 0,
+        staffBonus: 0,
+      },
+      OFFICIAL_RULES,
+    );
     setJudged(evaluation);
     playSfx(evaluation.grade === "perfect" ? "perfect" : "serve");
   };
@@ -193,10 +210,27 @@ export function CreativeKitchen() {
           </div>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <span className="hidden items-center gap-1 border border-plum-400/25 bg-plum-400/10 px-1.5 py-0.5 text-[0.52rem] text-plum-300 sm:flex">
-            <PixelIcon name="sparkle" size={7} />
-            {t("sandbox")}
-          </span>
+          <div className="mr-1 flex gap-1" role="group" aria-label={t("Workspace")}>
+            {(
+              [
+                ["sandbox", "Sandbox"],
+                ["laboratory", "Laboratory"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === id}
+                className={`pixel-chip ${view === id ? "pixel-chip-active" : ""}`}
+                onClick={() => {
+                  playSfx("click");
+                  setView(id);
+                }}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
@@ -208,7 +242,12 @@ export function CreativeKitchen() {
         </div>
       </header>
 
-      <main className="grid min-h-0 flex-1 gap-2 overflow-y-auto p-2 lg:grid-cols-[1.02fr_0.98fr] lg:overflow-hidden">
+      {view === "laboratory" && <LaboratoryPanel />}
+      <main
+        className={`min-h-0 flex-1 gap-2 overflow-y-auto p-2 lg:grid-cols-[1.02fr_0.98fr] lg:overflow-hidden ${
+          view === "sandbox" ? "grid" : "hidden"
+        }`}
+      >
         <section className="pane min-h-[22rem] lg:min-h-0">
           <header className="pane-header">
             <span className="text-sage-400">

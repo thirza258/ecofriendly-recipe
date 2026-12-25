@@ -1,33 +1,10 @@
 import type { GameDifficulty, GameSpeed } from "./types";
+import { DIFFICULTY_MODIFIERS, GAME_CONFIG } from "./content/baseRules";
+import { OFFICIAL_RULES } from "./configuration/configResolver";
+import type { Ruleset } from "./configuration/configTypes";
 import { getLanguage, localizeRecord, t, type Language } from "../i18n";
 
-export const GAME_CONFIG = {
-  baseSeats: 8,
-  baseCookingStations: 2,
-  startingCoins: 500,
-  startingReputation: 0,
-  openMinute: 8 * 60,
-  lastSeatingMinute: 20 * 60 + 30,
-  closeMinute: 22 * 60,
-  /** Game-world minutes that pass per real second at 1x speed. */
-  minutesPerSecond: 2,
-  /** Patience drains by this many patience-seconds per game-second. */
-  patienceDrainPerSecond: 1,
-  firstArrivalMinute: 8 * 60 + 8,
-  arrivalGapMin: 38,
-  arrivalGapMax: 68,
-  maxIngredientsPerDish: 6,
-  maxQuantityPerIngredient: 3,
-  baseStockCap: 20,
-  pantryCapPerUpgrade: 12,
-  warmWindowSeconds: 30,
-  eatingMinutes: 14,
-  leavingMinutes: 4,
-  plateCost: 3,
-  autoSaveIntervalMs: 30_000,
-  saveVersion: 3,
-  defaultSeed: 1_947_531,
-} as const;
+export { GAME_CONFIG };
 
 const RAW_DIFFICULTY_LABELS: Record<GameDifficulty, string> = {
   cozy: "Cozy",
@@ -52,52 +29,61 @@ export const DIFFICULTY_DESCRIPTIONS = localizeRecord(
   ["cozy", "classic", "chaotic"],
 );
 
+/** Modifiers of the Story Mode difficulty levels. */
 export function difficultyModifiers(difficulty: GameDifficulty) {
-  switch (difficulty) {
-    case "cozy":
-      return { patience: 1.3, spawn: 1.18, reward: 1.0, tolerance: 3 };
-    case "chaotic":
-      return { patience: 0.8, spawn: 0.82, reward: 1.1, tolerance: -2 };
-    default:
-      return { patience: 1.0, spawn: 1.0, reward: 1.0, tolerance: 0 };
-  }
+  return DIFFICULTY_MODIFIERS[difficulty] ?? DIFFICULTY_MODIFIERS.classic;
 }
 
-export const GAME_SPEED_OPTIONS: GameSpeed[] = [1, 1.5, 2, 3];
+/** Difficulty in effect: the Story level times the profile's own dimensions. */
+export function difficultyFor(game: { difficulty: GameDifficulty }, rules: Ruleset) {
+  rules ??= OFFICIAL_RULES;
+  const story = difficultyModifiers(game.difficulty);
+  const { difficulty } = rules.params;
+  return {
+    patience: story.patience * difficulty.patience,
+    spawn: story.spawn / difficulty.guestFrequency,
+    reward: story.reward,
+    tolerance: story.tolerance + difficulty.flavorMatching,
+  };
+}
 
-export const LEVELS = [
-  { level: 1, title: "Tiny Kitchen", reputation: 0 },
-  { level: 2, title: "Cozy Restaurant", reputation: 55 },
-  { level: 3, title: "Neighborhood Favorite", reputation: 150 },
-  { level: 4, title: "Popular Bistro", reputation: 300 },
-  { level: 5, title: "Gourmet Kitchen", reputation: 500 },
-  { level: 6, title: "Famous Restaurant", reputation: 750 },
-  { level: 7, title: "Master Chef", reputation: 1050 },
-  { level: 8, title: "Culinary Legend", reputation: 1400 },
-] as const;
+const GAME_SPEEDS: readonly GameSpeed[] = [1, 1.5, 2, 3, 5, 8];
 
-export const STAR_THRESHOLDS = [0, 100, 280, 520, 800];
+/** Speeds offered by the speed control, up to the limit in the rules. */
+export function gameSpeedOptions(rules: Ruleset): GameSpeed[] {
+  rules ??= OFFICIAL_RULES;
+  return GAME_SPEEDS.filter((speed) => speed <= rules.params.time.maxSpeed);
+}
 
-export function levelForReputation(reputation: number): number {
+/** The speed in effect: the player's choice, or the fastest one these rules offer below it. */
+export function effectiveGameSpeed(chosen: number, rules: Ruleset): GameSpeed {
+  return gameSpeedOptions(rules).reduce((best, speed) => (speed <= chosen ? speed : best));
+}
+
+export function levelForReputation(reputation: number, rules: Ruleset): number {
+  rules ??= OFFICIAL_RULES;
   let level = 1;
-  for (const entry of LEVELS) {
+  for (const entry of rules.levels) {
     if (reputation >= entry.reputation) level = entry.level;
   }
   return level;
 }
 
-export function levelTitle(level: number): string {
-  return t(LEVELS.find((entry) => entry.level === level)?.title ?? "Tiny Kitchen");
+export function levelTitle(level: number, rules: Ruleset): string {
+  rules ??= OFFICIAL_RULES;
+  return t(rules.levels.find((entry) => entry.level === level)?.title ?? "Tiny Kitchen");
 }
 
-export function reputationForNextLevel(level: number): number | null {
-  const next = LEVELS.find((entry) => entry.level === level + 1);
+export function reputationForNextLevel(level: number, rules: Ruleset): number | null {
+  rules ??= OFFICIAL_RULES;
+  const next = rules.levels.find((entry) => entry.level === level + 1);
   return next ? next.reputation : null;
 }
 
-export function starsForReputation(reputation: number): number {
+export function starsForReputation(reputation: number, rules: Ruleset): number {
+  rules ??= OFFICIAL_RULES;
   let stars = 1;
-  STAR_THRESHOLDS.forEach((threshold, index) => {
+  rules.starThresholds.forEach((threshold, index) => {
     if (reputation >= threshold) stars = index + 1;
   });
   return Math.min(5, stars);
@@ -150,25 +136,31 @@ export function timeOfDayLabel(minutes: number): {
 export function xpProgress(
   reputation: number,
   level: number,
+  rules: Ruleset,
 ): { current: number; next: number | null; percent: number } {
-  const currentFloor = LEVELS.find((entry) => entry.level === level)?.reputation ?? 0;
-  const next = reputationForNextLevel(level);
+  rules ??= OFFICIAL_RULES;
+  const currentFloor = rules.levels.find((entry) => entry.level === level)?.reputation ?? 0;
+  const next = reputationForNextLevel(level, rules);
   if (next === null) return { current: reputation - currentFloor, next: null, percent: 100 };
   const span = next - currentFloor;
   const progress = Math.max(0, Math.min(1, (reputation - currentFloor) / span));
   return { current: reputation - currentFloor, next: next - currentFloor, percent: progress * 100 };
 }
 
-export function starProgress(reputation: number): {
+export function starProgress(
+  reputation: number,
+  rules: Ruleset,
+): {
   stars: number;
   current: number;
   next: number | null;
   percent: number;
 } {
-  const stars = starsForReputation(reputation);
+  rules ??= OFFICIAL_RULES;
+  const stars = starsForReputation(reputation, rules);
   if (stars >= 5) return { stars, current: reputation, next: null, percent: 100 };
-  const floor = STAR_THRESHOLDS[stars - 1];
-  const next = STAR_THRESHOLDS[stars];
+  const floor = rules.starThresholds[stars - 1];
+  const next = rules.starThresholds[stars];
   return {
     stars,
     current: reputation - floor,
@@ -177,13 +169,23 @@ export function starProgress(reputation: number): {
   };
 }
 
+/** Cooking time in seconds. `timeFactor` carries ingredient and workload effects. */
 export function cookingDurationForSlots(
   ingredientCount: number,
   quantities: number,
   stoveLevel: number,
-  speedBonus = 0,
+  speedBonus: number,
+  rules: Ruleset,
+  timeFactor = 1,
 ): number {
-  const base = 7 + ingredientCount * 1.3 + quantities * 0.7;
-  const speed = 1 + stoveLevel * 0.12 + speedBonus;
-  return Math.max(3.5, Math.round((base / speed) * 10) / 10);
+  rules ??= OFFICIAL_RULES;
+  const { cooking, difficulty, upgradeEffects } = rules.params;
+  const base =
+    (cooking.baseSeconds +
+      ingredientCount * cooking.secondsPerIngredient +
+      quantities * cooking.secondsPerUnit) *
+    difficulty.cookingTime *
+    timeFactor;
+  const speed = 1 + stoveLevel * upgradeEffects.stove + (speedBonus ?? 0);
+  return Math.max(cooking.minimumSeconds, Math.round((base / speed) * 10) / 10);
 }

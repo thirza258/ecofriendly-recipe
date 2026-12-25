@@ -1,6 +1,5 @@
 import { useGameStore } from "../../stores/gameStore";
-import { CUSTOMER_BY_ID } from "../../domain/customers";
-import { INGREDIENTS_BY_ID } from "../../domain/ingredients";
+import { useRules } from "../../hooks/useRules";
 import { CustomerSprite } from "../../sprites/sprites";
 import { IngredientIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
@@ -10,8 +9,9 @@ import { t } from "../../i18n";
 export function ServeResultCard() {
   const lastServe = useGameStore((state) => state.lastServe);
   const clear = useGameStore((state) => state.clearLastServe);
+  const rules = useRules();
   if (!lastServe) return null;
-  const archetype = CUSTOMER_BY_ID[lastServe.archetypeId];
+  const archetype = rules.customerById[lastServe.archetypeId];
   const { record, evaluation, reward } = lastServe;
   const color =
     record.grade === "perfect"
@@ -56,7 +56,7 @@ export function ServeResultCard() {
         <div className="flex items-center gap-2 border-b border-black/30 bg-black/20 px-3 py-2">
           <div className="flex h-9 w-9 flex-none items-center justify-center border border-black/40 bg-black/25">
             {archetype && (
-              <CustomerSprite variant={archetype.sprite} size={26} alt={archetype.name} />
+              <CustomerSprite variant={archetype.sprite} outfit={archetype.outfit} drawing={archetype.drawing} size={26} alt={archetype.name} />
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ export function ServeResultCard() {
           {record.ingredients.length > 0 && (
             <div className="mt-2 flex items-center gap-1 border-t border-white/5 pt-1.5">
               {record.ingredients.slice(0, 6).map((ingredient) => {
-                const definition = INGREDIENTS_BY_ID[ingredient.ingredientId];
+                const definition = rules.ingredientById[ingredient.ingredientId];
                 return (
                   <span
                     key={ingredient.ingredientId}

@@ -4,13 +4,15 @@ import { useSettingsStore } from "../../stores/settingsStore";
 import {
   DIFFICULTY_DESCRIPTIONS,
   DIFFICULTY_LABELS,
-  GAME_SPEED_OPTIONS,
+  effectiveGameSpeed,
+  gameSpeedOptions,
 } from "../../domain/config";
 import type { GameDifficulty } from "../../domain/types";
 import { PixelIcon } from "../../sprites/icons";
 import { MUSIC_CREDIT, MUSIC_TITLE } from "../../services/audio";
 import { LANGUAGES } from "../../i18n";
 import { Modal } from "../ui/Modal";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
 
 function Toggle({
@@ -96,6 +98,9 @@ export function SettingsModal() {
   const notify = useGameStore((state) => state.notify);
   const saveNow = useGameStore((state) => state.saveNow);
   const settings = useSettingsStore();
+  const run = useGameStore((state) => state.run);
+  const rules = useRules();
+  const { autosaveSeconds } = rules.params.time;
   const fileRef = useRef<HTMLInputElement>(null);
   const [fullscreenError, setFullscreenError] = useState<string | null>(null);
 
@@ -218,12 +223,15 @@ export function SettingsModal() {
             <div className="border-b border-white/5 py-2">
               <div className="text-[0.72rem] font-bold text-cream-100/80">{t("Game speed")}</div>
               <div className="mt-1 flex flex-wrap gap-1">
-                {GAME_SPEED_OPTIONS.map((speed) => (
+                {gameSpeedOptions(rules).map((speed) => (
                   <button
                     key={speed}
                     type="button"
                     onClick={() => settings.setGameSpeed(speed)}
-                    className={`pixel-chip ${settings.gameSpeed === speed ? "pixel-chip-active" : ""}`}
+                    aria-pressed={effectiveGameSpeed(settings.gameSpeed, rules) === speed}
+                    className={`pixel-chip ${
+                      effectiveGameSpeed(settings.gameSpeed, rules) === speed ? "pixel-chip-active" : ""
+                    }`}
                   >
                     {speed}×
                   </button>
@@ -241,9 +249,12 @@ export function SettingsModal() {
                   <button
                     key={difficulty}
                     type="button"
+                    disabled={Boolean(run)}
                     onClick={() => chooseDifficulty(difficulty)}
                     className={`border px-1 py-1 text-[0.62rem] font-bold capitalize transition ${
-                      currentDifficulty === difficulty
+                      run
+                        ? "cursor-not-allowed border-white/10 bg-black/15 text-cream-300/30"
+                        : currentDifficulty === difficulty
                         ? "border-ember-400/60 bg-ember-400/10 text-ember-300"
                         : "border-white/10 bg-black/15 text-cream-300/50 hover:border-white/25"
                     }`}
@@ -253,14 +264,30 @@ export function SettingsModal() {
                 ))}
               </div>
               <p className="mt-1 text-[0.55rem] leading-snug text-cream-300/35">
-                {DIFFICULTY_DESCRIPTIONS[currentDifficulty]}
+                {run
+                  ? t("This game takes its difficulty from its own rules.")
+                  : DIFFICULTY_DESCRIPTIONS[currentDifficulty]}
               </p>
             </div>
+            {!run && (
+              <Toggle
+                checked={settings.storyScenes}
+                onChange={() => settings.toggleStoryScenes()}
+                label={t("Star guests")}
+                hint={t("Famous cooks and celebrities drop in and ask for one very good dish.")}
+              />
+            )}
             <Toggle
               checked={settings.autoSave}
               onChange={settings.setAutoSave}
               label={t("Autosave")}
-              hint={t("Save every 30 seconds and after important moments.")}
+              hint={
+                autosaveSeconds === 30
+                  ? t("Save every 30 seconds and after important moments.")
+                  : t("Save every {seconds} seconds and after important moments.", {
+                      seconds: autosaveSeconds,
+                    })
+              }
             />
             <Toggle
               checked={settings.cloudSync}

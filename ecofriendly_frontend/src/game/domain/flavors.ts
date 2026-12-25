@@ -10,7 +10,7 @@ export const FLAVOR_ORDER: FlavorKey[] = [
   "umami",
 ];
 
-const FLAVOR_DATA: Record<FlavorKey, FlavorDimension> = {
+export const FLAVOR_DATA: Record<FlavorKey, FlavorDimension> = {
   salty: {
     key: "salty",
     label: "Salty",
@@ -115,10 +115,6 @@ export const FLAVORS: Record<FlavorKey, FlavorDimension> = FLAVOR_ORDER.reduce(
 
 export function emptyFlavorVector(): FlavorVector {
   return { salty: 0, sweet: 0, sour: 0, spicy: 0, bitter: 0, umami: 0 };
-}
-
-export function clampFlavor(value: number): number {
-  return Math.max(0, Math.min(5, Math.round(value)));
 }
 
 export function clamp(value: number, min: number, max: number): number {

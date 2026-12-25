@@ -22,8 +22,8 @@ Success feels like a cozy indie restaurant sim: a warm room, small character sto
 | Max active guests | 8+ (roster-limited; 10 seats) |
 | Cooking stations | 2 (expandable to 4) |
 | Pantry categories | 10 |
-| Initial ingredients | 15 |
-| Total ingredients | 39 |
+| Initial ingredients | 20 |
+| Total ingredients | 90 |
 | Day | 08:00–22:00 game time (2 game minutes per real second at 1×) |
 | Coins | 500 |
 | Reputation | 0 · 1 star · level 1 |
@@ -59,15 +59,15 @@ Success feels like a cozy indie restaurant sim: a warm room, small character sto
 
 ### 4. Information
 
-**Flavor Guide** — searchable flavor table (0–5 in six dimensions), locked/undiscovered ingredients, 20 pairing notes, kitchen wisdom, and discovery tracking based on ingredients actually cooked.
+**Flavor Guide** — searchable flavor table (0–5 in six dimensions), locked/undiscovered ingredients, 40 pairing notes, kitchen wisdom, and discovery tracking based on ingredients actually cooked.
 
-**Reputation** — star/level progress, 9 stat tiles, upgrade shop (9 upgrades with prerequisites and levels), staff (5 employees, 3 training levels, salaries), and 18 achievements.
+**Reputation** — star/level progress, 9 stat tiles, upgrade shop (9 upgrades with prerequisites and levels), staff (5 employees, 3 training levels, salaries), 18 achievements, and the wall of star guests.
 
 **Served Log** — every dish with customer, request, ingredients, flavor profile vs. target, quality, score, grade, coins, patience, synergies, conflicts, feedback, and time. Filters for all/perfect/learning.
 
 ## Customer system
 
-Each archetype has a fixed name, title, sprite, personality description, patience, difficulty, favorite/disliked flavors, tolerance, tip multiplier, unlock level, special status, and reaction pools. The ten personalities are:
+Each archetype has a fixed name, title, sprite, personality description, patience, difficulty, favorite/disliked flavors, tolerance, tip multiplier, unlock level, special status, and reaction pools. Thirty-six ordinary guests come to the restaurant. The first ten are:
 
 | Guest | Personality | Patience | Difficulty |
 | --- | --- | --- | --- |
@@ -82,6 +82,8 @@ Each archetype has a fixed name, title, sprite, personality description, patienc
 | Orla | Ingredient Collector | 110s | Advanced |
 | Auguste | The Chef | 105s | Advanced |
 
+The other twenty-six range from a harbor fisherman, a night nurse, and a mail carrier at level 1 to a retired pilot, an opera diva, and a prince in disguise at the highest levels. They speak only from their table: the dining room shows what they say in the detail strip, and nothing ever covers the kitchen.
+
 Difficulties unlock across restaurant levels. Returning guests remember their last dish and score and may reference it. Loyalty grows with high scores and decays after poor ones; high loyalty adds a small bonus.
 
 ### Riddles
@@ -91,6 +93,19 @@ Riddles are rule-based, not LLM-generated. Focus flavors become adjective phrase
 > “I am looking for something warmly spicy, deeply savory, and pleasantly sweet. Please, nothing too bitter.”
 
 The generated words and the hidden scoring target are derived from the same object; a test iterates every archetype and many seeds to assert that non-avoid hints point to real focus ranges and avoid hints point to low-target dimensions.
+
+## Star guests
+
+Now and then somebody famous walks in. The clock stops, and a scene covers the whole screen like in a visual novel: a large portrait, dialog that types itself, and an order for one very good dish. **Only star guests do this.** Everybody else keeps to the dining room.
+
+- Thirty-six star guests appear in 79 scenes, and in ten of them two stars come together. They are affectionate parodies of famous cooks and celebrities with invented names, drawn as cartoons. Never use a real name, a real photo, or a known catchphrase.
+- A star asks for certain flavors, often for a certain ingredient, and for a number of points. The player can **cook for them**, **raise the stakes** (8 points more for double the reward, and a loss of reputation on failure), **ask for a tip** (which ingredients fit, but then the stakes cannot be raised), or **turn them down** at no cost.
+- The star then sits at a normal table with 165 seconds of patience. The table and the pot show the ingredient and the points.
+- The dish decides how the scene ends: impressed (coins, reputation, often a rare ingredient as a gift), nearly good enough (up to 12 points short, a third of the coins), disappointed, or left hungry.
+- Up to three moments a day, each with a chance of 80%, are spread over the opening hours. The very first star comes after three served plates. Scenes unlock with restaurant levels 1 to 8, and new faces come first.
+- The points asked for can always be reached. The game searches for the best dish this kitchen can cook and stays at least 6 points below it.
+- The wall of star guests under Reputation shows who has visited and their best dish.
+- Settings has a switch for Story Mode. Custom games decide with their rules, under Events in the Configuration Studio.
 
 ## Orders, patience, and service
 
@@ -130,13 +145,18 @@ Waiter (patience + reward), Pantry Manager (morning restock + freshness), Assist
 
 ## Events and story
 
-A seeded daily event system adds modifiers and flavor: Opening Day, rainy rush, local food festival, critic rumor (forces a critic visit), harvest morning, thin shelves, anniversary, heatwave, quiet evening, birthday reservation, market day, and starry night. Special guests, returning regulars, level milestones, and reports provide the story texture.
+A seeded daily event system adds modifiers and flavor: Opening Day, rainy rush, local food festival, critic rumor (forces a critic visit), harvest morning, thin shelves, anniversary, heatwave, quiet evening, birthday reservation, market day, and starry night. Star guests, special guests, returning regulars, level milestones, and reports provide the story texture.
 
 ## Additional modes
 
-- **Creative Kitchen** — all 39 ingredients unlimited, no timers or penalties, live flavor math, random dish generator, and a rerollable practice craving with “Taste & Judge”.
+- **Creative Kitchen** — all 90 ingredients unlimited, no timers or penalties, live flavor math, random dish generator, and a rerollable practice craving with “Taste & Judge”.
 - **Challenges** — a deterministic Daily Craving seeded from the date, plus The Heatwave, The Garden Table, Midnight Dessert, and Ocean's Edge. Limited pantries, no timers, personal best saved locally.
 - **Story Mode** — the main restaurant progression.
+- **Custom Games** — the same restaurant with rules from a configuration profile. Eight save slots of their own, a visible seed, and optional systems that the Story does not use: weather, seasons, running costs and finance reports, skill paths, loyalty, turn-based or manual time, and content packages.
+- **Scenarios** — custom games with a starting state, goals, and ways to lose. Eleven templates, and a creator for new ones.
+- **Laboratory** (inside Creative Kitchen) — test one dish on up to eight guests, see how every number comes about, get calculated suggestions, and compare saved experiments.
+
+Profiles, scenarios, and content are made in the **Configuration Studio**; see [CONFIGURATION_GUIDE.md](CONFIGURATION_GUIDE.md). Story Mode, the Creative Kitchen sandbox, and Challenges always use the official rules.
 
 ## Controls and accessibility
 
@@ -150,4 +170,4 @@ A seeded daily event system adds modifiers and flavor: Opening Day, rainy rush, 
 
 ## Deliberate boundaries
 
-The core loop, progression, persistence, backend API, all three modes, and six interface languages (English, Spanish, Indonesian, Japanese, Simplified Chinese, and Hindi) are implemented. Some long-form lore and previously saved log/reaction text may remain in English until it is regenerated or retranslated. Multiplayer, restaurant decoration cosmetics, recipe collectibles, and a roster larger than ten named personas remain future content.
+The core loop, progression, persistence, backend API, all three modes, and six interface languages (English, Spanish, Indonesian, Japanese, Simplified Chinese, and Hindi) are implemented. Some long-form lore and previously saved log/reaction text may remain in English until it is regenerated or retranslated. Multiplayer and recipe collectibles remain future content.

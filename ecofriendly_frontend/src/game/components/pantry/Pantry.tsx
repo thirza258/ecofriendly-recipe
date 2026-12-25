@@ -1,22 +1,17 @@
 import { useMemo, useState } from "react";
 import { useGameStore } from "../../stores/gameStore";
-import {
-  CATEGORIES,
-  CATEGORY_BY_KEY,
-  INGREDIENTS,
-  freshnessLabel,
-  primaryFlavor,
-} from "../../domain/ingredients";
-import { FLAVORS, FLAVOR_ORDER } from "../../domain/flavors";
+import { freshnessLabel, ingredientUnlocked, primaryFlavor } from "../../domain/ingredients";
+import { FLAVOR_ORDER } from "../../domain/flavors";
 import { targetFocusFlavors } from "../../domain/orders";
-import { CUSTOMER_BY_ID } from "../../domain/customers";
+import { hidesCraving } from "../../domain/service";
 import { reservedQuantity } from "../../domain/simulation";
 import type { IngredientCategory } from "../../domain/types";
-import { IngredientIcon, FlavorIcon } from "../../sprites/food";
+import { CategoryIcon, IngredientIcon, FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { CustomerSprite } from "../../sprites/sprites";
 import { MarketModal } from "./MarketModal";
 import { IngredientDetailModal } from "./IngredientDetailModal";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
 
 type SortMode = "default" | "name" | "flavor" | "stock" | "price" | "freshness";
@@ -30,7 +25,6 @@ const SORT_LABELS: Record<SortMode, string> = {
   freshness: "Freshest first",
 };
 
-const CATEGORY_ORDER = new Map(CATEGORIES.map((entry, index) => [entry.key, index]));
 const FLAVOR_INDEX = new Map(FLAVOR_ORDER.map((flavor, index) => [flavor, index]));
 
 export function Pantry() {
@@ -41,6 +35,8 @@ export function Pantry() {
   const [sort, setSort] = useState<SortMode>("default");
   const [detailId, setDetailId] = useState<string | null>(null);
   const [marketOpen, setMarketOpen] = useState(false);
+  const rules = useRules();
+  const { flavors: dimensions, visibleFlavors } = rules;
 
   const activeSlot = progress?.slots.find(
     (slot) =>
@@ -52,26 +48,36 @@ export function Pantry() {
     ? progress?.customers.find((customer) => customer.id === activeSlot.visitId)
     : null;
   const activeArchetype = activeCustomer
-    ? CUSTOMER_BY_ID[activeCustomer.archetypeId]
+    ? rules.customerById[activeCustomer.archetypeId]
     : null;
-  const focus = activeCustomer
-    ? targetFocusFlavors(activeCustomer.target, 0.8)
-    : [];
+  const focus =
+    activeCustomer && activeArchetype && !hidesCraving(activeArchetype, rules)
+      ? targetFocusFlavors(activeCustomer.target, 0.8).filter((flavor) =>
+          visibleFlavors.includes(flavor),
+        )
+      : [];
 
   const items = useMemo(() => {
     if (!progress) return [];
     const query = search.trim().toLowerCase();
-    const filtered = INGREDIENTS.filter((ingredient) => ingredient.unlockLevel <= progress.level)
+    const categoryOrder = new Map(rules.categories.map((entry, index) => [entry.key, index]));
+    // Retired ingredients stay visible while some of their stock is left.
+    const retired = Object.keys(progress.inventory)
+      .map((id) => rules.ingredientById[id])
+      .filter((entry) => entry?.enabled === false && progress.inventory[entry.id].quantity > 0);
+    const filtered = [...rules.ingredients, ...retired]
+      .filter((ingredient) => ingredientUnlocked(ingredient, progress, rules))
       .filter((ingredient) => {
         if (category !== "all" && ingredient.category !== category) return false;
         if (!query) return true;
         return (
           ingredient.name.toLowerCase().includes(query) ||
-          CATEGORY_BY_KEY[ingredient.category].label.toLowerCase().includes(query) ||
-          FLAVOR_ORDER.some(
+          rules.categoryByKey[ingredient.category]?.label.toLowerCase().includes(query) ||
+          ingredient.tags?.some((tag) => tag.toLowerCase().includes(query)) ||
+          visibleFlavors.some(
             (flavor) =>
               ingredient.flavors[flavor] >= 2 &&
-              FLAVORS[flavor].label.toLowerCase().includes(query),
+              dimensions[flavor].label.toLowerCase().includes(query),
           )
         );
       });
@@ -83,8 +89,8 @@ export function Pantry() {
         case "name":
           return a.name.localeCompare(b.name);
         case "flavor": {
-          const pa = primaryFlavor(a.id);
-          const pb = primaryFlavor(b.id);
+          const pa = primaryFlavor(a.id, rules);
+          const pb = primaryFlavor(b.id, rules);
           const indexDiff = (FLAVOR_INDEX.get(pa) ?? 0) - (FLAVOR_INDEX.get(pb) ?? 0);
           return indexDiff || a.name.localeCompare(b.name);
         }
@@ -96,14 +102,15 @@ export function Pantry() {
           return freshOf(b.id) - freshOf(a.id) || a.name.localeCompare(b.name);
         default:
           return (
-            (CATEGORY_ORDER.get(a.category) ?? 0) - (CATEGORY_ORDER.get(b.category) ?? 0) ||
+            (categoryOrder.get(a.category) ?? 0) - (categoryOrder.get(b.category) ?? 0) ||
             a.name.localeCompare(b.name)
           );
       }
     });
-  }, [progress, search, category, sort]);
+  }, [progress, rules, dimensions, visibleFlavors, search, category, sort]);
 
   if (!progress) return null;
+  const seasonalPercent = Math.round((rules.params.economy.seasonalPay - 1) * 100);
   const stocked = Object.values(progress.inventory).filter(
     (stock) => stock.quantity > 0,
   ).length;
@@ -144,6 +151,8 @@ export function Pantry() {
             <>
               <CustomerSprite
                 variant={activeArchetype.sprite}
+                outfit={activeArchetype.outfit}
+                drawing={activeArchetype.drawing}
                 size={20}
                 alt={activeArchetype.name}
               />
@@ -159,10 +168,10 @@ export function Pantry() {
                     <span
                       key={flavor}
                       className="inline-flex items-center gap-0.5 text-[0.48rem]"
-                      style={{ color: FLAVORS[flavor].color }}
+                      style={{ color: dimensions[flavor].color }}
                     >
                       <FlavorIcon flavor={flavor} size={6} />
-                      {FLAVORS[flavor].label}
+                      {dimensions[flavor].label}
                     </span>
                   ))}
                 </div>
@@ -230,7 +239,7 @@ export function Pantry() {
           >
             {t("All")}
           </button>
-          {CATEGORIES.map((entry) => (
+          {rules.categories.map((entry) => (
             <button
               key={entry.key}
               type="button"
@@ -240,11 +249,16 @@ export function Pantry() {
               className={`pixel-chip shrink-0 py-0.5 ${
                 category === entry.key ? "pixel-chip-active" : ""
               }`}
+              title={entry.description || undefined}
             >
-              <span
-                className="h-1.5 w-1.5 border border-black/30"
-                style={{ background: entry.color }}
-              />
+              {progress.ext ? (
+                <CategoryIcon category={entry} />
+              ) : (
+                <span
+                  className="h-1.5 w-1.5 border border-black/30"
+                  style={{ background: entry.color }}
+                />
+              )}
               {entry.label}
             </button>
           ))}
@@ -266,7 +280,7 @@ export function Pantry() {
               const fresh = freshnessLabel(freshness);
               const seasonal = progress.seasonal.includes(ingredient.id);
               const match = focus.some((flavor) => ingredient.flavors[flavor] >= 2);
-              const flavors = FLAVOR_ORDER.filter(
+              const flavors = visibleFlavors.filter(
                 (flavor) => ingredient.flavors[flavor] > 0,
               ).sort((a, b) => ingredient.flavors[b] - ingredient.flavors[a]);
               const canDrag = available > 0;
@@ -304,7 +318,7 @@ export function Pantry() {
                   style={{ borderRadius: 2 }}
                   title={`${ingredient.name}: ${flavors
                     .slice(0, 3)
-                    .map((flavor) => `${FLAVORS[flavor].label} ${ingredient.flavors[flavor]}`)
+                    .map((flavor) => `${dimensions[flavor].label} ${ingredient.flavors[flavor]}`)
                     .join(", ")}${reserved > 0 ? t(" · {count} reserved", { count: reserved }) : ""}`}
                 >
                   <div className="flex items-start justify-between gap-1">
@@ -312,7 +326,13 @@ export function Pantry() {
                       {seasonal && (
                         <span
                           className="inline-flex items-center gap-0.5 border border-ember-400/25 bg-ember-400/10 px-0.5 text-[0.42rem] text-ember-300"
-                          title={t("In season: +8% dish value")}
+                          title={
+                            seasonalPercent === 8
+                              ? t("In season: +8% dish value")
+                              : t("Today's special: {percent}% dish value", {
+                                  percent: `${seasonalPercent >= 0 ? "+" : ""}${seasonalPercent}`,
+                                })
+                          }
                         >
                           <PixelIcon name="leaf" size={5} />
                           {t("season")}
@@ -361,8 +381,8 @@ export function Pantry() {
                       <span
                         key={flavor}
                         className="inline-flex items-center gap-0.5 text-[0.48rem]"
-                        style={{ color: FLAVORS[flavor].color }}
-                        title={`${FLAVORS[flavor].label} ${ingredient.flavors[flavor]}/5`}
+                        style={{ color: dimensions[flavor].color }}
+                        title={`${dimensions[flavor].label} ${ingredient.flavors[flavor]}/5`}
                       >
                         <FlavorIcon flavor={flavor} size={7} />
                         {ingredient.flavors[flavor]}

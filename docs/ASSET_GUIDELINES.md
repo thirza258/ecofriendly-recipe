@@ -20,6 +20,13 @@
 src/game/sprites/
 ├── sprites.tsx       # customer matrices/palettes, PixelSprite renderer,
 │                     # ingredient shape matrices, dish art, flavor icons
+├── moreShapes.ts     # 23 further ingredient shapes
+├── people.ts         # 26 further guests, put together from hair, hats, clothes, and props
+├── stars.ts          # the look of each star guest, and their small character for the table
+├── portraits.ts      # large portraits of star guests, drawn from the same look
+├── shades.ts         # light and dark versions of a color
+├── roomThemes.ts     # colors of the eight rooms
+├── Pixels.tsx        # turns the rows of a drawing into SVG rectangles, once per drawing
 ├── food.tsx          # IngredientIcon / FlavorIcon / DishIcon wrappers
 └── icons.tsx         # PixelIcon UI glyphs, StarRating
 ```
@@ -36,29 +43,49 @@ Customer art is composed from:
 
 To add a customer:
 
-1. Add the `CustomerSpriteKey` union member.
-2. Add a palette and overlay layers in `buildCustomerSprite`.
-3. Add the archetype to `domain/customers.ts` with stats, favorites, unlocks, dialogue,
-   and reactions.
-4. Update the shared catalog JSON (`game/data/catalogs.json`) via the extraction process
-   or by editing it consistently, then re-run `seed_game` on the backend.
+1. Add the `CustomerSpriteKey` union member and the name in `CUSTOMER_SPRITES` (`contentSchema.ts`).
+2. Describe the character in `people.ts` with `person(colors, layers)`.
+3. Add the archetype to `domain/content/moreGuests.ts` with stats, favorites, unlocks,
+   dialogue, and reactions.
+4. Run `npm run catalog:backend`, then re-run `seed_game` on the backend.
 5. Check the room at desktop and phone widths.
+
+### Star guests
+
+A star guest has one `Look` in `sprites/stars.ts`: skin, hair, beard, hat, clothes, glasses, and
+what they hold. The 16×20 character for the table and the large portrait for the scene are both
+drawn from it. The portrait has eight moods (calm, smile, happy, angry, sad, shock, smug,
+awe), blinks, and moves its mouth while the text types itself. Portraits load together with the first scene.
+
+To add one:
+
+1. Add the key to `StarKey` in `domain/types.ts`. TypeScript then lists what is missing.
+2. Add the look, the guest with at least one scene (`domain/content/storyData.ts`), and the texts
+   (`domain/content/storyTexts.ts`). Lines have up to 150 characters.
+3. Run `npx vitest run tests/stories.test.ts`. It checks that every scene can be won.
+4. Run `npm run catalog:backend`, add the translations, and look at the scene on a phone.
+
+Star guests are parodies. The name, the face, and the lines must be invented: no real names, no
+traced photos, no known catchphrases, and nothing unkind.
 
 ### Ingredient sprites
 
-Ingredients reference one of 20 shape matrices (`fish`, `shrimp`, `chili`, `crystal`,
-`citrus`, `tomato`, `mushroom`, `leaf`, `bottle`, `jar`, `cheese`, `grain`, `steak`,
-`fruit`, `root`, `truffle`, `flower`, `chocolate`, `drumstick`, `butter`) and a four-color
-palette `[main, light, dark, accent]`. This keeps silhouettes distinct while allowing
-39 uniquely colored ingredient icons without 39 separate matrices.
+Ingredients reference one of 43 shape matrices, from `fish` and `leaf` to `noodles` and `urchin`
+([CONTENT_REFERENCE.md](CONTENT_REFERENCE.md) lists them all), and a four-color palette
+`[main, light, dark, accent]`. This keeps silhouettes distinct while allowing 90 uniquely
+colored ingredient icons without 90 separate matrices.
 
 Adding an ingredient:
 
-1. Add the object to `domain/ingredients.ts` with full six-dimensional flavors, cost,
+1. Add the object to `domain/content/moreIngredients.ts` with full six-dimensional flavors, cost,
    rarity, unlock level, story, note, sustainability, and icon palette.
 2. Add its ID to the initial stock list and quantities if it unlocks at level 1.
-3. Update the backend catalog JSON/seed data and run `python manage.py seed_game`.
+3. Run `npm run catalog:backend`, then `python manage.py seed_game` on the backend.
 4. Verify it appears in the Pantry, Market, Flavor Guide, and both sandbox modes.
+
+Players can add ingredients and drawings of their own in the Configuration Studio or with a
+content package. The format of those drawings is described in
+[SPRITE_SPECIFICATION.md](SPRITE_SPECIFICATION.md).
 
 ### Dish and flavor art
 
@@ -74,6 +101,13 @@ sparkles, arrows, toggles, employee/upgrade categories, and more. Icons use
 `fill="currentColor"` so a single matrix can adopt the surrounding color. Add a matrix
 and the `IconName` union member; avoid emoji because platform rendering breaks the style
 and color control.
+
+### Room themes
+
+`sprites/roomThemes.ts` holds the colors of the eight room themes, and
+`components/dining/RoomBackdrop.tsx` draws walls, floor, windows, plants, lights, and
+decorations from them. Every part can follow the theme or use another one. `cozy_cottage` is the
+official room and must keep its look.
 
 ## Environment & animation
 
@@ -151,5 +185,5 @@ Volumes are independent and persisted; the game remains playable with audio unav
 - [ ] Tooltip/aria label and flavor text present.
 - [ ] Reduced-motion path considered.
 - [ ] Desktop 1440×900, laptop 1024×768, phone 390×844 checked.
-- [ ] Backend catalog synced if the content is player-visible data.
+- [ ] `npm run catalog:backend` run if the server scores dishes with it.
 - [ ] Frontend build/test and backend seed/tests run.

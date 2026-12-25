@@ -6,13 +6,29 @@ catalog data, completed orders, progression, and leaderboard statistics.
 
 import uuid
 
+from django.core.validators import RegexValidator
 from django.db import models
 
 FLAVOR_FIELDS = ("salty", "sweet", "sour", "spicy", "bitter", "umami")
 
+# Easy to type the same way on every keyboard, because nothing can recover a name.
+validate_username = RegexValidator(
+    r"\A[a-z0-9_-]{3,20}\Z",
+    "Use 3 to 20 characters: letters from a to z, digits, hyphens, or underscores.",
+)
+
 
 class Player(models.Model):
     token = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Opens the account without a password, so it must never be shown to other
+    # players. Players without one are anonymous.
+    username = models.CharField(
+        max_length=20,
+        unique=True,
+        null=True,
+        blank=True,
+        validators=[validate_username],
+    )
     display_name = models.CharField(max_length=64, default="Chef")
     created_at = models.DateTimeField(auto_now_add=True)
     last_seen = models.DateTimeField(auto_now=True)
@@ -70,6 +86,8 @@ class GameSave(models.Model):
     payload = models.JSONField()
     checksum = models.CharField(max_length=64, blank=True)
     byte_size = models.PositiveIntegerField(default=0)
+    # The device of a signed-in player that wrote this save.
+    device = models.CharField(max_length=36, blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

@@ -1,40 +1,59 @@
 import { useMemo, useState } from "react";
 import { useGameStore } from "../../stores/gameStore";
+import { freshnessLabel } from "../../domain/ingredients";
 import {
-  CATEGORIES,
-  CATEGORY_BY_KEY,
-  INGREDIENTS,
-  freshnessLabel,
-} from "../../domain/ingredients";
-import { FLAVORS, FLAVOR_ORDER } from "../../domain/flavors";
-import { marketBulkPrice } from "../../domain/economy";
-import { stockCap } from "../../domain/upgrades";
+  canAfford,
+  marketQuote,
+  marketStatus,
+  roomFor,
+  sellQuote,
+  shelfLimit,
+  storageUse,
+  type MarketStatus,
+} from "../../domain/market";
 import { formatCoins } from "../../domain/config";
+import { ingredientLevel } from "../../domain/upgrades";
 import type { Ingredient } from "../../domain/types";
-import { IngredientIcon } from "../../sprites/food";
-import { FlavorIcon } from "../../sprites/food";
+import { CategoryIcon, FlavorIcon, IngredientIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
+
+/** Why the market has none of an ingredient. */
+const UNAVAILABLE: Record<Exclude<MarketStatus, "available" | "locked">, string> = {
+  offSeason: "Out of season",
+  shortage: "Not delivered today",
+  unsold: "Not sold here",
+};
 
 function MarketRow({ ingredient }: { ingredient: Ingredient }) {
   const progress = useGameStore((state) => state.progress);
   const buy = useGameStore((state) => state.buyIngredient);
+  const sell = useGameStore((state) => state.sellIngredient);
+  const rules = useRules();
   if (!progress) return null;
   const stock = progress.inventory[ingredient.id];
   const quantity = stock?.quantity ?? 0;
-  const cap = stockCap(progress);
-  const locked = ingredient.unlockLevel > progress.level;
-  const full = quantity >= cap;
+  const cap = shelfLimit(progress, ingredient, rules);
+  const status = marketStatus(progress, ingredient, rules);
+  const locked = status === "locked";
+  const unavailable = status !== "available" && !locked;
+  const full = roomFor(progress, ingredient, rules) === 0;
   const seasonal = progress.seasonal.includes(ingredient.id);
   const fresh = freshnessLabel(stock?.freshness ?? 100);
-  const category = CATEGORY_BY_KEY[ingredient.category];
-  const flavors = FLAVOR_ORDER.filter((flavor) => ingredient.flavors[flavor] > 0).sort(
-    (a, b) => ingredient.flavors[b] - ingredient.flavors[a],
-  );
-  const price1 = ingredient.cost;
-  const price5 = marketBulkPrice(ingredient.cost, 5);
-  const price10 = marketBulkPrice(ingredient.cost, 10);
+  const category = rules.categoryByKey[ingredient.category];
+  const flavors = rules.visibleFlavors
+    .filter((flavor) => ingredient.flavors[flavor] > 0)
+    .sort((a, b) => ingredient.flavors[b] - ingredient.flavors[a]);
+  const quote = marketQuote(progress, ingredient, 1, rules);
+  const price1 = quote.total;
+  const price5 = marketQuote(progress, ingredient, 5, rules).total;
+  const price10 = marketQuote(progress, ingredient, 10, rules).total;
+  const priceNote = quote.factors
+    .map(({ label, factor }) => `${t(label)} ×${Number(factor.toFixed(2))}`)
+    .join(" · ");
+  const canSell = rules.params.market.selling && quantity > 0;
 
   return (
     <div
@@ -54,9 +73,11 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
           <span className="text-[0.72rem] font-bold leading-tight text-cream-100">
             {ingredient.name}
           </span>
-          <span className="text-[0.52rem] uppercase tracking-wide" style={{ color: category.color }}>
-            {category.label}
-          </span>
+          {category && (
+            <span className="text-[0.52rem] uppercase tracking-wide" style={{ color: category.color }}>
+              {category.label}
+            </span>
+          )}
           {seasonal && (
             <span className="inline-flex items-center gap-0.5 border border-ember-400/25 bg-ember-400/10 px-1 text-[0.48rem] text-ember-300">
               <PixelIcon name="leaf" size={6} />
@@ -71,8 +92,8 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
                 <span
                   key={flavor}
                   className="inline-flex items-center gap-0.5 text-[0.5rem]"
-                  style={{ color: FLAVORS[flavor].color }}
-                  title={`${FLAVORS[flavor].label} ${ingredient.flavors[flavor]}/5`}
+                  style={{ color: rules.flavors[flavor].color }}
+                  title={`${rules.flavors[flavor].label} ${ingredient.flavors[flavor]}/5`}
                 >
                   <FlavorIcon flavor={flavor} size={7} />
                   {ingredient.flavors[flavor]}
@@ -82,7 +103,7 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
           )}
           {locked ? (
             <span className="text-[0.52rem] text-cream-300/45">
-              {t("Unlocks at restaurant level {level}", { level: ingredient.unlockLevel })}
+              {t("Unlocks at restaurant level {level}", { level: ingredientLevel(ingredient, progress, rules) })}
             </span>
           ) : (
             <>
@@ -96,20 +117,40 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
                 <span className="h-1 w-1 bg-current" />
                 {fresh.label}
               </span>
+              {unavailable && (
+                <span className="text-[0.52rem] text-tomato-400">
+                  {t(UNAVAILABLE[status])}
+                </span>
+              )}
             </>
           )}
         </div>
       </div>
       {!locked && (
         <div className="flex flex-none flex-col items-end gap-1">
-          <div className="flex items-center gap-1 text-[0.68rem] font-bold text-ember-300">
+          <div
+            className="flex items-center gap-1 text-[0.68rem] font-bold text-ember-300"
+            title={priceNote || undefined}
+          >
+            {canSell && (
+              <button
+                type="button"
+                onClick={() => sell(ingredient.id, 1)}
+                className="pixel-btn pixel-btn-ghost pixel-btn-xs"
+                title={t("Sell 1 for {price} coins", {
+                  price: sellQuote(progress, ingredient, 1, rules),
+                })}
+              >
+                {t("Sell")} · {sellQuote(progress, ingredient, 1, rules)}
+              </button>
+            )}
             <PixelIcon name="coin" size={8} />
             {price1} <span className="text-[0.48rem] font-normal text-cream-300/35">{t("each")}</span>
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
-              disabled={full || progress.coins < price1}
+              disabled={unavailable || full || !canAfford(progress, price1, rules)}
               onClick={() => buy(ingredient.id, 1)}
               className="pixel-btn pixel-btn-sm px-1.5 py-0.5 text-[0.55rem]"
               title={t("Buy 1 for {price} coins", { price: price1 })}
@@ -118,7 +159,7 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
             </button>
             <button
               type="button"
-              disabled={full || progress.coins < price5}
+              disabled={unavailable || full || !canAfford(progress, price5, rules)}
               onClick={() => buy(ingredient.id, 5)}
               className="pixel-btn pixel-btn-sm px-1.5 py-0.5 text-[0.55rem]"
               title={t("Buy 5 for {price} coins", { price: price5 })}
@@ -127,7 +168,7 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
             </button>
             <button
               type="button"
-              disabled={full || progress.coins < price10}
+              disabled={unavailable || full || !canAfford(progress, price10, rules)}
               onClick={() => buy(ingredient.id, 10)}
               className="pixel-btn pixel-btn-sm px-1.5 py-0.5 text-[0.55rem]"
               title={t("Buy 10 for {price} coins", { price: price10 })}
@@ -141,6 +182,38 @@ function MarketRow({ ingredient }: { ingredient: Ingredient }) {
   );
 }
 
+/** How full the pantry and the cold room are, when a profile limits them. */
+function StorageMeters() {
+  const progress = useGameStore((state) => state.progress);
+  const rules = useRules();
+  if (!progress) return null;
+  const rooms = [
+    { label: t("Pantry"), ...storageUse(progress, "pantry", rules) },
+    { label: t("Cold storage"), ...storageUse(progress, "cold", rules) },
+  ].filter((room) => room.limit > 0);
+  if (rooms.length === 0) return null;
+  return (
+    <div className="mb-2 grid gap-2 sm:grid-cols-2">
+      {rooms.map((room) => (
+        <div key={room.label} className="text-[0.62rem] text-cream-200/75">
+          <div className="flex justify-between">
+            <span>{room.label}</span>
+            <span className="tabular-nums">
+              {room.used}/{room.limit}
+            </span>
+          </div>
+          <div className="pixel-progress mt-0.5">
+            <div
+              className="pixel-progress-fill"
+              style={{ width: `${Math.min(100, (room.used / room.limit) * 100)}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function MarketModal({
   open,
   onClose,
@@ -149,27 +222,39 @@ export function MarketModal({
   onClose: () => void;
 }) {
   const progress = useGameStore((state) => state.progress);
+  const rules = useRules();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("all");
 
   const filtered = useMemo(() => {
-    if (!progress) return [];
+    if (!progress || !open) return [];
     const query = search.trim().toLowerCase();
-    return INGREDIENTS.filter((ingredient) => {
-      if (category !== "all" && ingredient.category !== category) return false;
-      if (!query) return true;
-      return (
-        ingredient.name.toLowerCase().includes(query) ||
-        ingredient.category.includes(query) ||
-        FLAVOR_ORDER.some((flavor) => FLAVORS[flavor].label.toLowerCase().includes(query))
-      );
-    }).sort((a, b) => {
-      const aLocked = a.unlockLevel > progress.level ? 1 : 0;
-      const bLocked = b.unlockLevel > progress.level ? 1 : 0;
-      if (aLocked !== bLocked) return aLocked - bLocked;
-      return a.unlockLevel - b.unlockLevel || a.name.localeCompare(b.name);
-    });
-  }, [progress, search, category]);
+    return rules.ingredients
+      .filter((ingredient) => {
+        if (category !== "all" && ingredient.category !== category) return false;
+        if (!query) return true;
+        return (
+          ingredient.name.toLowerCase().includes(query) ||
+          ingredient.category.includes(query) ||
+          ingredient.tags?.some((tag) => tag.toLowerCase().includes(query)) ||
+          rules.visibleFlavors.some((flavor) =>
+            rules.flavors[flavor].label.toLowerCase().includes(query),
+          )
+        );
+      })
+      .map((ingredient) => ({ ingredient, status: marketStatus(progress, ingredient, rules) }))
+      .filter(({ status }) => status !== "unsold")
+      .sort((a, b) => {
+        const aLocked = a.status === "locked" ? 1 : 0;
+        const bLocked = b.status === "locked" ? 1 : 0;
+        if (aLocked !== bLocked) return aLocked - bLocked;
+        return (
+          a.ingredient.unlockLevel - b.ingredient.unlockLevel ||
+          a.ingredient.name.localeCompare(b.ingredient.name)
+        );
+      })
+      .map(({ ingredient }) => ingredient);
+  }, [progress, open, rules, search, category]);
 
   if (!progress) return null;
 
@@ -215,7 +300,7 @@ export function MarketModal({
           aria-label={t("Filter market by category")}
         >
           <option value="all">{t("All categories")}</option>
-          {CATEGORIES.map((entry) => (
+          {rules.categories.map((entry) => (
             <option key={entry.key} value={entry.key}>
               {entry.label}
             </option>
@@ -223,8 +308,9 @@ export function MarketModal({
         </select>
       </div>
 
+      <StorageMeters />
       <div className="mb-2 flex flex-wrap gap-1">
-        {CATEGORIES.map((entry) => (
+        {rules.categories.map((entry) => (
           <button
             key={entry.key}
             type="button"
@@ -232,8 +318,13 @@ export function MarketModal({
             className={`pixel-chip ${
               category === entry.key ? "pixel-chip-active" : ""
             }`}
+            title={entry.description || undefined}
           >
-            <span className="h-1.5 w-1.5" style={{ background: entry.color }} />
+            {progress.ext ? (
+              <CategoryIcon category={entry} />
+            ) : (
+              <span className="h-1.5 w-1.5" style={{ background: entry.color }} />
+            )}
             {entry.label}
           </button>
         ))}

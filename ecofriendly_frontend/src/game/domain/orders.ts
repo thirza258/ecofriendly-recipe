@@ -1,5 +1,6 @@
 import type {
   CustomerArchetype,
+  DialogueStyle,
   FlavorKey,
   FlavorRange,
   FlavorTarget,
@@ -7,16 +8,23 @@ import type {
   Riddle,
   RiddleHint,
 } from "./types";
-import { FLAVORS, FLAVOR_ORDER, clamp } from "./flavors";
+import { OFFICIAL_RULES } from "./configuration/configResolver";
+import type { Ruleset } from "./configuration/configTypes";
+import { dialogueStyle } from "./customers";
+import { FLAVOR_ORDER, clamp } from "./flavors";
 import { getLanguage, t, type Language } from "../i18n";
-import { pick, randInt, shuffle, type Rng } from "./rng";
+import { chance, pick, randInt, shuffle, type Rng } from "./rng";
 
-const BASE_RANGE: FlavorRange = { min: 0, max: 1, weight: 0.1 };
-const AVOID_WEIGHT = 0.42;
+/** A target that accepts anything a disabled flavor could be. */
+const IGNORED_RANGE: FlavorRange = { min: 0, max: 5, weight: 0 };
 
-export function makeEmptyTarget(): FlavorTarget {
+export function makeEmptyTarget(rules: Ruleset): FlavorTarget {
+  rules ??= OFFICIAL_RULES;
+  const { backgroundMaximum, backgroundWeight } = rules.params.targets;
   return FLAVOR_ORDER.reduce((target, flavor) => {
-    target[flavor] = { ...BASE_RANGE };
+    target[flavor] = rules.flavors[flavor].enabled
+      ? { min: 0, max: backgroundMaximum, weight: backgroundWeight }
+      : { ...IGNORED_RANGE };
     return target;
   }, {} as FlavorTarget);
 }
@@ -31,25 +39,40 @@ export function generateFlavorTarget(
   archetype: CustomerArchetype,
   rng: Rng,
   level: number,
+  rules: Ruleset,
+  /** Flavors the current season makes more likely. */
+  cravings: readonly FlavorKey[] = [],
 ): FlavorTarget {
-  const target = makeEmptyTarget();
-  const focusCount =
-    archetype.difficulty === "beginner"
+  rules ??= OFFICIAL_RULES;
+  const { targets, difficulty, seasons } = rules.params;
+  const tier = archetype.targetDifficulty ?? archetype.difficulty;
+  const target = makeEmptyTarget(rules);
+  const allFlavors = rules.flavorOrder.filter((flavor) => !archetype.disliked.includes(flavor));
+  const tierCount =
+    tier === "beginner"
       ? 2
-      : archetype.difficulty === "intermediate"
-        ? rng() < 0.55
+      : tier === "intermediate"
+        ? rng() < targets.pairChance
           ? 2
           : 3
         : 3;
+  const focusCount = clamp(
+    (archetype.focusCount || tierCount) + difficulty.expectations,
+    1,
+    Math.max(1, allFlavors.length),
+  );
 
-  const favoritePool = archetype.favorites.filter((flavor) => !archetype.disliked.includes(flavor));
-  const allFlavors = FLAVOR_ORDER.filter((flavor) => !archetype.disliked.includes(flavor));
+  const favoritePool = archetype.favorites.filter((flavor) => allFlavors.includes(flavor));
   const focus: FlavorKey[] = [];
 
   // Always include at least one personal favorite.
   if (favoritePool.length > 0) {
     const first = pick(rng, favoritePool);
     focus.push(first);
+  }
+  const seasonal = cravings.filter((flavor) => allFlavors.includes(flavor) && !focus.includes(flavor));
+  if (seasonal.length > 0 && focus.length < focusCount && chance(rng, seasons.cravingChance)) {
+    focus.push(pick(rng, seasonal));
   }
 
   const candidates = shuffle(
@@ -61,40 +84,41 @@ export function generateFlavorTarget(
     focus.push(flavor);
   }
 
-  const centerMin = archetype.difficulty === "beginner" ? 2 : 3;
-  const centerMax = 4;
+  const centerMin = tier === "beginner" ? targets.beginnerMinimum : targets.minimum;
+  const centerMax = targets.maximum;
+  const weight =
+    tier === "beginner"
+      ? targets.weightBeginner
+      : tier === "intermediate"
+        ? targets.weightIntermediate
+        : targets.weightAdvanced;
 
   for (const flavor of focus) {
+    const limits = rules.flavors[flavor];
     const center = randInt(rng, centerMin, centerMax);
-    const halfWidth =
-      archetype.difficulty === "advanced" ? randInt(rng, 0, 1) : randInt(rng, 0, 1);
-    const weight =
-      archetype.difficulty === "beginner"
-        ? 1.3
-        : archetype.difficulty === "intermediate"
-          ? 1.5
-          : 1.65;
+    const halfWidth = randInt(rng, 0, targets.spread);
+    const fixed = archetype.ranges?.[flavor];
     target[flavor] = {
-      min: clamp(center - halfWidth, 0, 5),
-      max: clamp(center + halfWidth, 0, 5),
-      weight: weight + (level >= 5 ? 0.05 : 0),
+      min: clamp(fixed?.min ?? center - halfWidth, limits.min, limits.max),
+      max: clamp(fixed?.max ?? center + halfWidth, limits.min, limits.max),
+      weight: weight + (level >= targets.lateLevel ? targets.lateWeight : 0),
     };
   }
 
   // Disliked flavors become avoid-notes with a small-but-real penalty.
   for (const flavor of archetype.disliked) {
-    target[flavor] = { min: 0, max: 0, weight: AVOID_WEIGHT };
+    if (rules.flavors[flavor].enabled) {
+      target[flavor] = { min: 0, max: 0, weight: targets.avoidWeight };
+    }
   }
 
   // A small, optional fifth "balance" note for advanced guests so dishes that
   // only chase the headline flavors still miss a little nuance.
-  if (archetype.difficulty === "advanced") {
-    const spare = FLAVOR_ORDER.filter(
-      (flavor) => !focus.includes(flavor) && !archetype.disliked.includes(flavor),
-    );
+  if (tier === "advanced") {
+    const spare = allFlavors.filter((flavor) => !focus.includes(flavor));
     if (spare.length > 0) {
       const echo = pick(rng, spare);
-      target[echo] = { min: 0, max: 2, weight: 0.18 };
+      target[echo] = { min: 0, max: targets.echoMaximum, weight: targets.echoWeight };
     }
   }
 
@@ -105,9 +129,10 @@ export function targetMidpoint(range: FlavorRange): number {
   return (range.min + range.max) / 2;
 }
 
+/** Flavors the guest actively wants. An avoided flavor has a maximum of zero. */
 export function targetFocusFlavors(target: FlavorTarget, minWeight = 0.6): FlavorKey[] {
   return [...FLAVOR_ORDER]
-    .filter((flavor) => target[flavor].weight >= minWeight)
+    .filter((flavor) => target[flavor].weight >= minWeight && target[flavor].max > 0)
     .sort((a, b) => target[b].weight - target[a].weight);
 }
 
@@ -115,10 +140,11 @@ export function formatTargetRange(range: FlavorRange): string {
   return range.min === range.max ? `${range.min}` : `${range.min}–${range.max}`;
 }
 
-export function targetToText(target: FlavorTarget): string {
+export function targetToText(target: FlavorTarget, rules: Ruleset): string {
+  rules ??= OFFICIAL_RULES;
   const focus = targetFocusFlavors(target);
   return focus
-    .map((flavor) => `${FLAVORS[flavor].label} ${formatTargetRange(target[flavor])}`)
+    .map((flavor) => `${rules.flavors[flavor].label} ${formatTargetRange(target[flavor])}`)
     .join(" · ");
 }
 
@@ -178,10 +204,32 @@ function strengthForRange(range: FlavorRange): "light" | "medium" | "strong" {
   return "light";
 }
 
-function phraseFor(flavor: FlavorKey, range: FlavorRange, rng: Rng): string {
-  const strength = strengthForRange(range);
-  return pick(rng, PHRASES[flavor][strength]);
+/** Descriptions for a flavor the player renamed, where the written phrases no longer fit. */
+function renamedPhrases(label: string): Record<"light" | "medium" | "strong" | "avoid", string[]> {
+  const name = label.toLowerCase();
+  return {
+    light: [`with a hint of ${name}`, `a little ${name}`],
+    medium: [`with a clear note of ${name}`, `properly ${name}`],
+    strong: [`with plenty of ${name}`, `boldly ${name}`],
+    avoid: [`nothing too ${name}`, `easy on the ${name}`],
+  };
 }
+
+function phraseFor(flavor: FlavorKey, range: FlavorRange, rng: Rng, rules: Ruleset): string {
+  const strength = strengthForRange(range);
+  const { renamed, label } = rules.flavors[flavor];
+  return pick(rng, (renamed ? renamedPhrases(label) : PHRASES[flavor])[strength]);
+}
+
+/** What a guest says when no flavor matters to them. */
+const NO_CRAVING: Record<Language, string> = {
+  en: "Surprise me with anything you like.",
+  es: "Sorpréndeme con lo que quieras.",
+  id: "Terserah Anda, kejutkan saya.",
+  ja: "おまかせでお願いします。",
+  zh: "随你发挥，给我个惊喜吧。",
+  hi: "अपनी पसंद से कुछ भी बना दीजिए।",
+};
 
 function joinPhrases(phrases: string[], rng: Rng): string {
   if (phrases.length === 1) return phrases[0];
@@ -191,11 +239,59 @@ function joinPhrases(phrases: string[], rng: Rng): string {
   }
   const connectorA = pick(rng, ["with", "then", "balanced by"]);
   const connectorB = pick(rng, ["and", "with", "plus"]);
-  return `${phrases[0]}, ${connectorA} ${phrases[1]}, ${connectorB} ${phrases[2]}`;
+  const middle = phrases.slice(1, -1).join(", ");
+  return `${phrases[0]}, ${connectorA} ${middle}, ${connectorB} ${phrases[phrases.length - 1]}`;
 }
 
 type RiddleStrength = "light" | "medium" | "strong";
 type NonEnglishLanguage = Exclude<Language, "en">;
+
+type SpokenStyle = Exclude<DialogueStyle, "default">;
+
+/** Opening lines that give a guest their manner of speaking. */
+const STYLE_OPENERS: Record<Language, Record<SpokenStyle, string[]>> = {
+  en: {
+    riddle: ["A riddle, then.", "The craving speaks in riddles:", "Listen closely:"],
+    blunt: ["Short on time.", "No small talk.", "Simple order."],
+    poetic: ["The evening hums, and so do I.", "There is a song in my appetite.", "Picture it with me."],
+    formal: ["Good evening.", "If I may.", "With your permission."],
+  },
+  es: {
+    riddle: ["Un acertijo, entonces.", "El antojo habla en acertijos:", "Escucha con atención:"],
+    blunt: ["Voy con prisa.", "Sin rodeos.", "Pedido sencillo."],
+    poetic: ["La noche canta, y yo con ella.", "Hay una canción en mi apetito.", "Imagínalo conmigo."],
+    formal: ["Buenas noches.", "Si me lo permite.", "Con su permiso."],
+  },
+  id: {
+    riddle: ["Sebuah teka-teki, kalau begitu.", "Hasratnya berbicara dalam teka-teki:", "Dengarkan baik-baik:"],
+    blunt: ["Saya buru-buru.", "Tanpa basa-basi.", "Pesanan sederhana."],
+    poetic: ["Malam bersenandung, begitu juga saya.", "Ada lagu dalam selera saya.", "Bayangkan bersama saya."],
+    formal: ["Selamat malam.", "Jika boleh.", "Dengan izin Anda."],
+  },
+  ja: {
+    riddle: ["では、なぞなぞです。", "食欲がなぞなぞで語りかけています：", "よく聞いてください："],
+    blunt: ["急いでいます。", "前置きは抜きで。", "注文は簡単です。"],
+    poetic: ["夜が歌い、私も歌う。", "食欲の中に歌があります。", "一緒に思い描いてください。"],
+    formal: ["こんばんは。", "恐れ入りますが。", "よろしければ。"],
+  },
+  zh: {
+    riddle: ["那就猜个谜吧。", "这份渴望在用谜语说话：", "仔细听："],
+    blunt: ["我赶时间。", "不说客套话。", "点单很简单。"],
+    poetic: ["夜色在哼唱，我也一样。", "我的胃口里有一首歌。", "请与我一同想象。"],
+    formal: ["晚上好。", "恕我冒昧。", "若您允许。"],
+  },
+  hi: {
+    riddle: ["तो एक पहेली सुनिए।", "यह चाहत पहेली में बोलती है:", "ध्यान से सुनिए:"],
+    blunt: ["मैं जल्दी में हूँ।", "सीधी बात।", "ऑर्डर आसान है।"],
+    poetic: ["शाम गुनगुना रही है, और मैं भी।", "मेरी भूख में एक गीत है।", "मेरे साथ कल्पना कीजिए।"],
+    formal: ["शुभ संध्या।", "यदि अनुमति हो।", "आपकी आज्ञा से।"],
+  },
+};
+
+function withStyle(text: string, archetype: CustomerArchetype, rng: Rng): string {
+  const style = dialogueStyle(archetype);
+  return style === "default" ? text : `${pick(rng, STYLE_OPENERS[getLanguage()][style])} ${text}`;
+}
 
 function localizedLead(
   language: NonEnglishLanguage,
@@ -234,10 +330,9 @@ function localizedLead(
 
 function localizedDescriptor(
   language: NonEnglishLanguage,
-  flavor: FlavorKey,
+  noun: string,
   strength: RiddleStrength,
 ): string {
-  const noun = FLAVORS[flavor].noun;
   switch (language) {
     case "es": {
       const prefix = strength === "light" ? "con apenas" : strength === "medium" ? "con suficiente" : "con bastante";
@@ -296,8 +391,7 @@ function localizedBody(
   }
 }
 
-function localizedAvoid(language: NonEnglishLanguage, flavor: FlavorKey): string {
-  const noun = FLAVORS[flavor].noun;
+function localizedAvoid(language: NonEnglishLanguage, noun: string): string {
   switch (language) {
     case "es":
       return `Pero, por favor, sin exceso de ${noun}.`;
@@ -312,25 +406,15 @@ function localizedAvoid(language: NonEnglishLanguage, flavor: FlavorKey): string
   }
 }
 
-function localizedMysteryIntro(language: NonEnglishLanguage, rng: Rng): string {
-  const options: Record<NonEnglishLanguage, string[]> = {
-    es: ["Un acertijo, entonces.", "El antojo habla en acertijos:", "Escucha con atención:"],
-    id: ["Sebuah teka-teki, kalau begitu.", "Hasratnya berbicara dalam teka-teki:", "Dengarkan baik-baik:"],
-    ja: ["では、なぞなぞです。", "食欲がなぞなぞで語りかけています：", "よく聞いてください："],
-    zh: ["那就猜个谜吧。", "这份渴望在用谜语说话：", "仔细听："],
-    hi: ["तो एक पहेली सुनिए।", "यह चाहत पहेली में बोलती है:", "ध्यान से सुनिए:"],
-  };
-  return pick(rng, options[language]);
-}
-
 function generateLocalizedRiddle(
   target: FlavorTarget,
   archetype: CustomerArchetype,
   rng: Rng,
   language: NonEnglishLanguage,
+  rules: Ruleset,
 ): Riddle {
   const focus = targetFocusFlavors(target, 0.8);
-  const chosen = focus.slice(0, 3);
+  const chosen = focus;
   const hints: RiddleHint[] = [];
 
   const flavored = chosen.map((flavor) => {
@@ -338,7 +422,7 @@ function generateLocalizedRiddle(
     return {
       flavor,
       strength,
-      text: localizedDescriptor(language, flavor, strength),
+      text: localizedDescriptor(language, rules.flavors[flavor].noun, strength),
     };
   });
 
@@ -346,6 +430,7 @@ function generateLocalizedRiddle(
     const extra = FLAVOR_ORDER.find(
       (flavor) =>
         !chosen.includes(flavor) &&
+        target[flavor].max > 0 &&
         target[flavor].weight > 0.05 &&
         target[flavor].weight < 0.8,
     );
@@ -353,7 +438,7 @@ function generateLocalizedRiddle(
       flavored.push({
         flavor: extra,
         strength: "light",
-        text: localizedDescriptor(language, extra, "light"),
+        text: localizedDescriptor(language, rules.flavors[extra].noun, "light"),
       });
     }
   }
@@ -367,43 +452,44 @@ function generateLocalizedRiddle(
   );
   const avoidFlavor = avoided.length > 0 ? pick(rng, avoided) : null;
 
-  let text = localizedBody(
-    language,
-    archetype,
-    flavored.map((item) => item.text),
-    rng,
-  );
+  let text =
+    flavored.length > 0
+      ? localizedBody(
+          language,
+          archetype,
+          flavored.map((item) => item.text),
+          rng,
+        )
+      : NO_CRAVING[language];
 
   if (avoidFlavor) {
-    const avoid = localizedAvoid(language, avoidFlavor);
+    const avoid = localizedAvoid(language, rules.flavors[avoidFlavor].noun);
     text += ` ${avoid}`;
     hints.push({ flavor: avoidFlavor, strength: "avoid", text: avoid });
   }
 
-  if (archetype.id === "mystery_veil") {
-    text = `${localizedMysteryIntro(language, rng)} ${text}`;
-  }
-
-  return { text, hints };
+  return { text: withStyle(text, archetype, rng), hints };
 }
 
 export function generateRiddle(
   target: FlavorTarget,
   archetype: CustomerArchetype,
   rng: Rng,
+  rules: Ruleset,
 ): Riddle {
+  rules ??= OFFICIAL_RULES;
   const language = getLanguage();
   if (language !== "en") {
-    return generateLocalizedRiddle(target, archetype, rng, language);
+    return generateLocalizedRiddle(target, archetype, rng, language, rules);
   }
   const focus = targetFocusFlavors(target, 0.8);
-  const chosen = focus.slice(0, 3);
+  const chosen = focus;
   const hints: RiddleHint[] = [];
 
   const flavored = chosen.map((flavor) => ({
     flavor,
     strength: strengthForRange(target[flavor]),
-    phrase: phraseFor(flavor, target[flavor], rng),
+    phrase: phraseFor(flavor, target[flavor], rng, rules),
   }));
 
   // If the customer mentioned fewer than two flavors, add a light note from
@@ -412,6 +498,7 @@ export function generateRiddle(
     const extra = FLAVOR_ORDER.find(
       (flavor) =>
         !chosen.includes(flavor) &&
+        target[flavor].max > 0 &&
         target[flavor].weight > 0.05 &&
         target[flavor].weight < 0.8,
     );
@@ -419,7 +506,7 @@ export function generateRiddle(
       flavored.push({
         flavor: extra,
         strength: "light",
-        phrase: phraseFor(extra, target[extra], rng),
+        phrase: phraseFor(extra, target[extra], rng, rules),
       });
     }
   }
@@ -432,6 +519,13 @@ export function generateRiddle(
     (flavor) => target[flavor].weight >= 0.3 && target[flavor].max <= 1,
   );
   const avoidFlavor = avoided.length > 0 ? pick(rng, avoided) : null;
+
+  if (flavored.length === 0) {
+    const text = avoidFlavor
+      ? `${NO_CRAVING.en} ${englishAvoid(avoidFlavor, rng, rules, hints)}`
+      : NO_CRAVING.en;
+    return { text: withStyle(text, archetype, rng), hints };
+  }
 
   let body = joinPhrases(
     flavored.map((item) => item.phrase),
@@ -461,25 +555,17 @@ export function generateRiddle(
 
   let text = `${lead} ${body}.`;
 
-  if (avoidFlavor) {
-    const avoid = pick(rng, AVOID_PHRASES[avoidFlavor]);
-    text += ` Please, ${avoid}.`;
-    hints.push({
-      flavor: avoidFlavor,
-      strength: "avoid",
-      text: avoid,
-    });
-  }
+  if (avoidFlavor) text += ` ${englishAvoid(avoidFlavor, rng, rules, hints)}`;
 
-  if (archetype.id === "mystery_veil") {
-    text = `${pick(rng, [
-      "A riddle, then.",
-      "The craving speaks in riddles:",
-      "Listen closely:",
-    ])} ${text}`;
-  }
+  return { text: withStyle(text, archetype, rng), hints };
+}
 
-  return { text, hints };
+/** The sentence about a flavor to stay away from. Adds the matching hint. */
+function englishAvoid(flavor: FlavorKey, rng: Rng, rules: Ruleset, hints: RiddleHint[]): string {
+  const { renamed, label } = rules.flavors[flavor];
+  const avoid = pick(rng, renamed ? renamedPhrases(label).avoid : AVOID_PHRASES[flavor]);
+  hints.push({ flavor, strength: "avoid", text: avoid });
+  return `Please, ${avoid}.`;
 }
 
 export function relationshipGreeting(
@@ -521,6 +607,22 @@ export function generateDishNameFromIngredients(names: string[]): string {
   if (names.length === 0) return t("Mystery Plate");
   if (names.length === 1) return names[0];
   return `${names.slice(0, 2).join(" & ")}${names.length > 2 ? ` ${t("Medley")}` : ""}`;
+}
+
+/**
+ * Language-independent key for a dish, matching how dishes are named: the first
+ * two ingredients, and whether there were more.
+ */
+export function dishKey(ingredientIds: readonly string[]): string {
+  return ingredientIds.slice(0, 2).join("+") + (ingredientIds.length > 2 ? "+*" : "");
+}
+
+export function dishNameFromKey(key: string, rules: Ruleset): string {
+  const names = key
+    .split("+")
+    .filter(Boolean)
+    .map((id) => rules.ingredientById[id]?.name ?? id);
+  return generateDishNameFromIngredients(names);
 }
 
 export function riddleHintForFlavor(riddle: Riddle, flavor: FlavorKey): RiddleHint | null {

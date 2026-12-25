@@ -300,7 +300,7 @@ describe("new game simulation", () => {
     expect(game.day).toBe(1);
     expect(game.coins).toBe(500);
     expect(game.slots).toHaveLength(2);
-    expect(Object.keys(game.inventory).length).toBe(15);
+    expect(Object.keys(game.inventory).length).toBe(20);
     expect(game.level).toBe(1);
     expect(game.stars).toBe(1);
     expect(game.event?.id).toBe("opening_day");

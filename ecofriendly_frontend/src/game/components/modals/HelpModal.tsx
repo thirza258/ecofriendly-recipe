@@ -1,8 +1,9 @@
 import { useGameStore } from "../../stores/gameStore";
-import { FLAVORS, FLAVOR_ORDER } from "../../domain/flavors";
 import { FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { Modal } from "../ui/Modal";
+import type { Ruleset } from "../../domain/configuration/configTypes";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
 
 const STEPS = [
@@ -36,7 +37,42 @@ const STEPS = [
   },
 ];
 
+/** The steps with this game's numbers. The official ones keep their wording. */
+function stepBody(step: (typeof STEPS)[number], rules: Ruleset): string {
+  const { perfect } = rules.params.scoring;
+  if (step.icon === "bell" && perfect !== 95) {
+    return t(
+      "Start cooking, then serve when the pot is ready. Score {perfect}+ for a perfect dish. A guest whose patience reaches zero leaves and costs you reputation.",
+      { perfect },
+    );
+  }
+  if (step.icon === "people" && rules.visibleFlavors.length !== 6) {
+    return t(
+      "Click any seated guest. Their riddle is a flavor profile in disguise: words like 'fiery', 'earthy', or 'citrusy' map directly to the flavor meters.",
+    );
+  }
+  return t(step.body);
+}
+
+/** Grade ranges. The official ones keep their translated wording. */
+function gradeLines(rules: Ruleset): string[] {
+  const { perfect, great, good, meh, poor } = rules.params.scoring;
+  if (perfect === 95 && great === 80 && good === 65 && meh === 45 && poor === 25) {
+    return [
+      t("95–100 Perfect · 80–94 Excellent"),
+      t("65–79 Good · 45–64 Acceptable"),
+      t("25–44 Poor · 0–24 Terrible (no payment)"),
+    ];
+  }
+  return [
+    t("{perfect}+ Perfect · {great}+ Excellent", { perfect, great }),
+    t("{good}+ Good · {meh}+ Acceptable", { good, meh }),
+    t("{poor}+ Poor · below that Terrible (no payment)", { poor }),
+  ];
+}
+
 export function HelpModal() {
+  const rules = useRules();
   const open = useGameStore((state) => state.helpOpen);
   const setOpen = useGameStore((state) => state.setHelpOpen);
   return (
@@ -70,32 +106,32 @@ export function HelpModal() {
             <div>
               <div className="text-[0.72rem] font-bold text-cream-100/85">{t(step.title)}</div>
               <p className="mt-0.5 text-[0.62rem] leading-relaxed text-cream-300/50">
-                {t(step.body)}
+                {stepBody(step, rules)}
               </p>
             </div>
           </div>
         ))}
       </div>
 
-      <h3 className="micro-label mb-1.5 mt-4 text-cream-300/55">{t("The six flavors")}</h3>
+      <h3 className="micro-label mb-1.5 mt-4 text-cream-300/55">{rules.visibleFlavors.length === 6 ? t("The six flavors") : t("Flavors in this game")}</h3>
       <div className="grid gap-1.5 sm:grid-cols-2">
-        {FLAVOR_ORDER.map((flavor) => (
+        {rules.visibleFlavors.map((flavor) => (
           <div
             key={flavor}
             className="flex items-start gap-2 border border-white/8 bg-black/12 px-2 py-1.5"
           >
-            <span style={{ color: FLAVORS[flavor].color }} className="mt-0.5">
+            <span style={{ color: rules.flavors[flavor].color }} className="mt-0.5">
               <FlavorIcon flavor={flavor} size={15} />
             </span>
             <div className="min-w-0">
               <div
                 className="text-[0.68rem] font-bold"
-                style={{ color: FLAVORS[flavor].color }}
+                style={{ color: rules.flavors[flavor].color }}
               >
-                {FLAVORS[flavor].label}
+                {rules.flavors[flavor].label}
               </div>
               <p className="text-[0.58rem] leading-snug text-cream-300/45">
-                {FLAVORS[flavor].description}
+                {rules.flavors[flavor].description}
               </p>
             </div>
           </div>
@@ -109,9 +145,9 @@ export function HelpModal() {
             {t("Scoring, at a glance")}
           </div>
           <ul className="mt-1 space-y-0.5 text-[0.6rem] leading-relaxed text-cream-300/50">
-            <li>{t("95–100 Perfect · 80–94 Excellent")}</li>
-            <li>{t("65–79 Good · 45–64 Acceptable")}</li>
-            <li>{t("25–44 Poor · 0–24 Terrible (no payment)")}</li>
+            {gradeLines(rules).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
           </ul>
         </div>
         <div className="border border-tide-400/20 bg-tide-400/[0.04] p-2">

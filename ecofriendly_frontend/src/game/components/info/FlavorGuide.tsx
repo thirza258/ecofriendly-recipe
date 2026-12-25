@@ -1,15 +1,10 @@
 import { useMemo, useState } from "react";
 import { useGameStore } from "../../stores/gameStore";
 import { useSettingsStore } from "../../stores/settingsStore";
-import {
-  CATEGORIES,
-  CATEGORY_BY_KEY,
-  INGREDIENTS,
-  INGREDIENTS_BY_ID,
-} from "../../domain/ingredients";
-import { FLAVORS, FLAVOR_ORDER } from "../../domain/flavors";
-import { SYNERGIES } from "../../domain/synergies";
-import type { IngredientCategory } from "../../domain/types";
+import { ingredientUnlocked, rarityLabel } from "../../domain/ingredients";
+import { ingredientLevel } from "../../domain/upgrades";
+import { useRules } from "../../hooks/useRules";
+import type { FlavorKey, IngredientCategory } from "../../domain/types";
 import { IngredientIcon, FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
 import { IngredientDetailModal } from "../pantry/IngredientDetailModal";
@@ -33,9 +28,44 @@ const TIPS = [
   },
 ];
 
+/** The flavors of a configured game in its own words, grouped by their categories. */
+function FlavorFamilies() {
+  const { flavors, visibleFlavors } = useRules();
+  const families = new Map<string, FlavorKey[]>();
+  for (const flavor of visibleFlavors) {
+    const { category } = flavors[flavor];
+    families.set(category, [...(families.get(category) ?? []), flavor]);
+  }
+  return (
+    <div className="border-t border-white/5 p-2">
+      <h3 className="micro-label mb-1.5 flex items-center gap-1 text-cream-300/60">
+        <PixelIcon name="flame" size={8} className="text-ember-400" />
+        {t("Flavors")}
+      </h3>
+      {[...families].map(([family, members]) => (
+        <div key={family} className="mb-1.5">
+          {family && <h4 className="mb-0.5 text-[0.62rem] font-bold text-cream-200/85">{family}</h4>}
+          <ul className="space-y-0.5">
+            {members.map((flavor) => (
+              <li key={flavor} className="flex items-start gap-1.5 text-[0.62rem] leading-snug text-cream-300/75">
+                <FlavorIcon flavor={flavor} size={10} />
+                <span>
+                  <strong style={{ color: flavors[flavor].color }}>{flavors[flavor].label}</strong>{" "}
+                  {flavors[flavor].description}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function FlavorGuide() {
   const progress = useGameStore((state) => state.progress);
   const showNumbers = useSettingsStore((state) => state.showFlavorNumbers);
+  const rules = useRules();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<IngredientCategory | "all">("all");
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -49,25 +79,29 @@ export function FlavorGuide() {
       if (!query) return true;
       return name.toLowerCase().includes(query) || cat.includes(query);
     };
-    const unlockedList = INGREDIENTS.filter(
-      (ingredient) =>
-        ingredient.unlockLevel <= progress.level &&
-        matches(ingredient.name, ingredient.category),
+    const shown = rules.ingredients.filter((ingredient) =>
+      matches(ingredient.name, ingredient.category),
     );
-    const lockedList = INGREDIENTS.filter(
-      (ingredient) =>
-        ingredient.unlockLevel > progress.level &&
-        matches(ingredient.name, ingredient.category),
-    );
-    return { unlocked: unlockedList, locked: lockedList };
-  }, [progress, search, category]);
+    return {
+      unlocked: shown.filter((ingredient) => ingredientUnlocked(ingredient, progress, rules)),
+      locked: shown.filter((ingredient) => !ingredientUnlocked(ingredient, progress, rules)),
+    };
+  }, [progress, rules, search, category]);
 
   if (!progress) return null;
   const discovered = new Set(progress.discovered);
-  const totalUnlocked = INGREDIENTS.filter(
-    (ingredient) => ingredient.unlockLevel <= progress.level,
+  const totalUnlocked = rules.ingredients.filter((ingredient) =>
+    ingredientUnlocked(ingredient, progress, rules),
   ).length;
-  const shownPairs = showAllPairs ? SYNERGIES : SYNERGIES.slice(0, 6);
+  const { flavors, visibleFlavors } = rules;
+  // Secret pairings show up once a dish has triggered them.
+  const pairs = rules.synergies.filter(
+    (synergy) => !synergy.hidden || progress.ext?.synergiesFound.includes(synergy.id),
+  );
+  const secretPairs = rules.synergies.length - pairs.length;
+  const shownPairs = showAllPairs ? pairs : pairs.slice(0, 6);
+  const columns = `minmax(0,1fr) repeat(${visibleFlavors.length}, 1.15rem)`;
+  const tips = TIPS.filter((tip) => visibleFlavors.includes(tip.flavor));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -102,7 +136,7 @@ export function FlavorGuide() {
             aria-label={t("Filter guide by category")}
           >
             <option value="all">{t("All")}</option>
-            {CATEGORIES.map((entry) => (
+            {rules.categories.map((entry) => (
               <option key={entry.key} value={entry.key}>
                 {entry.label}
               </option>
@@ -115,15 +149,15 @@ export function FlavorGuide() {
         <div className="sticky top-0 z-10 bg-[#2a1e37]/98 px-2 py-1 shadow-[0_2px_0_rgba(0,0,0,0.25)] backdrop-blur">
           <div
             className="grid items-center gap-1"
-            style={{ gridTemplateColumns: "minmax(0,1fr) repeat(6, 1.15rem)" }}
+            style={{ gridTemplateColumns: columns }}
           >
             <span className="micro-label text-cream-300/35">{t("Ingredient")}</span>
-            {FLAVOR_ORDER.map((flavor) => (
+            {visibleFlavors.map((flavor) => (
               <span
                 key={flavor}
                 className="flex justify-center"
-                title={FLAVORS[flavor].label}
-                style={{ color: FLAVORS[flavor].color }}
+                title={flavors[flavor].label}
+                style={{ color: flavors[flavor].color }}
               >
                 <FlavorIcon flavor={flavor} size={10} />
               </span>
@@ -134,14 +168,14 @@ export function FlavorGuide() {
         <div className="divide-y divide-white/5">
           {unlocked.map((ingredient) => {
             const isDiscovered = discovered.has(ingredient.id);
-            const categoryMeta = CATEGORY_BY_KEY[ingredient.category];
+            const categoryMeta = rules.categoryByKey[ingredient.category];
             return (
               <button
                 key={ingredient.id}
                 type="button"
                 onClick={() => setDetailId(ingredient.id)}
                 className="grid w-full items-center gap-1 px-2 py-1 text-left transition hover:bg-white/[0.045]"
-                style={{ gridTemplateColumns: "minmax(0,1fr) repeat(6, 1.15rem)" }}
+                style={{ gridTemplateColumns: columns }}
                 title={`${ingredient.name} — ${ingredient.description}`}
               >
                 <span className="flex min-w-0 items-center gap-1.5">
@@ -166,19 +200,19 @@ export function FlavorGuide() {
                     </span>
                   </span>
                 </span>
-                {FLAVOR_ORDER.map((flavor) => {
+                {visibleFlavors.map((flavor) => {
                   const value = ingredient.flavors[flavor];
                   return (
                     <span
                       key={flavor}
                       className="flex justify-center"
-                      title={`${FLAVORS[flavor].label}: ${value}/5`}
+                      title={`${flavors[flavor].label}: ${value}/5`}
                     >
                       {showNumbers ? (
                         <span
                           className="w-3 text-center text-[0.6rem] font-bold"
                           style={{
-                            color: value > 0 ? FLAVORS[flavor].color : "rgba(248,237,207,0.14)",
+                            color: value > 0 ? flavors[flavor].color : "rgba(248,237,207,0.14)",
                           }}
                         >
                           {value}
@@ -186,7 +220,7 @@ export function FlavorGuide() {
                       ) : (
                         <span
                           className="flex gap-[1px]"
-                          aria-label={`${FLAVORS[flavor].label} ${value} of 5`}
+                          aria-label={t("{flavor} {value} of {max}", { flavor: flavors[flavor].label, value, max: 5 })}
                         >
                           {Array.from({ length: 5 }, (_, index) => (
                             <span
@@ -195,7 +229,7 @@ export function FlavorGuide() {
                               style={{
                                 background:
                                   index < value
-                                    ? FLAVORS[flavor].color
+                                    ? flavors[flavor].color
                                     : "rgba(255,255,255,0.1)",
                               }}
                             />
@@ -218,12 +252,13 @@ export function FlavorGuide() {
             </div>
             <div className="divide-y divide-white/5">
               {locked.map((ingredient) => {
-                const categoryMeta = CATEGORY_BY_KEY[ingredient.category];
+                const categoryMeta = rules.categoryByKey[ingredient.category];
+                const level = ingredientLevel(ingredient, progress, rules);
                 return (
                   <div
                     key={ingredient.id}
                     className="flex items-center gap-2 px-2 py-1 opacity-55"
-                    title={t("Unlocks at restaurant level {level}", { level: ingredient.unlockLevel })}
+                    title={t("Unlocks at restaurant level {level}", { level })}
                   >
                     <span
                       className="h-4 w-0.5 flex-none"
@@ -239,7 +274,7 @@ export function FlavorGuide() {
                       <span className="block text-[0.46rem] uppercase tracking-wide text-cream-300/25">
                         {t("{category} · level {level}", {
                           category: categoryMeta.label,
-                          level: ingredient.unlockLevel,
+                          level,
                         })}
                       </span>
                     </span>
@@ -264,26 +299,38 @@ export function FlavorGuide() {
             >
               {showAllPairs
                 ? t("Show less")
-                : t("All {count}", { count: SYNERGIES.length })}
+                : t("All {count}", { count: pairs.length })}
             </button>
           </div>
           <div className="space-y-1">
             {shownPairs.map((synergy) => {
-              const a = INGREDIENTS_BY_ID[synergy.ingredients[0]];
-              const b = INGREDIENTS_BY_ID[synergy.ingredients[1]];
               return (
                 <div
                   key={synergy.id}
                   className="flex items-start gap-1.5 border border-white/5 bg-white/[0.02] px-1.5 py-1"
                 >
                   <div className="flex flex-none items-center gap-0.5">
-                    {a && <IngredientIcon ingredient={a} size={14} />}
-                    <PixelIcon name="plus" size={6} className="text-cream-300/25" />
-                    {b && <IngredientIcon ingredient={b} size={14} />}
+                    {synergy.ingredients.map((id, index) => {
+                      const ingredient = rules.ingredientById[id];
+                      if (!ingredient) return null;
+                      return (
+                        <span key={id} className="flex items-center gap-0.5">
+                          {index > 0 && (
+                            <PixelIcon name="plus" size={6} className="text-cream-300/25" />
+                          )}
+                          <IngredientIcon ingredient={ingredient} size={14} />
+                        </span>
+                      );
+                    })}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-[0.58rem] font-bold text-cream-200/75">
                       {synergy.label}
+                      {synergy.rarity && synergy.rarity !== "common" && (
+                        <span className="ml-1.5 border border-plum-300/40 px-1 font-normal text-plum-300">
+                          {rarityLabel(synergy.rarity)}
+                        </span>
+                      )}
                     </div>
                     <div className="text-[0.5rem] leading-snug text-cream-300/40">
                       {synergy.description}
@@ -293,7 +340,16 @@ export function FlavorGuide() {
               );
             })}
           </div>
+          {secretPairs > 0 && (
+            <p className="mt-1.5 text-[0.52rem] text-cream-300/35">
+              {t("{count} secret pairings are still waiting to be discovered.", {
+                count: secretPairs,
+              })}
+            </p>
+          )}
         </div>
+
+        {progress.ext && <FlavorFamilies />}
 
         <div className="border-t border-white/5 p-2 pb-4">
           <h3 className="micro-label mb-1.5 flex items-center gap-1 text-cream-300/50">
@@ -301,15 +357,15 @@ export function FlavorGuide() {
             {t("Kitchen wisdom")}
           </h3>
           <div className="space-y-1.5">
-            {TIPS.map((tip) => (
+            {tips.map((tip) => (
               <div
                 key={tip.flavor}
                 className="border-l-2 bg-white/[0.02] px-2 py-1"
-                style={{ borderColor: FLAVORS[tip.flavor].color }}
+                style={{ borderColor: flavors[tip.flavor].color }}
               >
                 <div
                   className="flex items-center gap-1 text-[0.58rem] font-bold"
-                  style={{ color: FLAVORS[tip.flavor].color }}
+                  style={{ color: flavors[tip.flavor].color }}
                 >
                   <FlavorIcon flavor={tip.flavor} size={9} />
                   {t(tip.title)}

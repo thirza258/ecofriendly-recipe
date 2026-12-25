@@ -1,15 +1,16 @@
 /**
  * Optional cloud persistence for DinnerBits.
  *
- * The game is local-first: every call here is fire-and-forget with a short
- * timeout and no user-visible failure. The backend only adds save backup,
- * server-verified statistics, and leaderboards. If the API is unavailable the
- * browser game keeps running exactly as before.
+ * The game is local-first. Backups, orders, and reports are sent along the way
+ * with a short timeout and no user-visible failure. If the API is unavailable
+ * the browser game keeps running exactly as before. Only signing in and up wait
+ * for an answer, because the player asked for it.
  */
 
 import type { DailyReport, GameProgress, ServedRecord } from "../domain/types";
+import { isPlainRecord } from "../domain/configuration/safeData";
+import { getAccount, getPlayerToken, rememberShared } from "./identity";
 
-const TOKEN_KEY = "dinnerbits.player-token.v1";
 const RAW_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
 const STANDALONE =
   (import.meta.env.VITE_STANDALONE as string | undefined)?.trim().toLowerCase() === "true";
@@ -21,42 +22,31 @@ export const API_BASE = (RAW_BASE && RAW_BASE.length > 0 ? RAW_BASE : "/api/v1")
   "",
 );
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Saves are large, and phones can be slow. */
+const SAVE_TIMEOUT_MS = 15_000;
+/** Browsers let requests of up to 64 KiB finish after the page has closed, and refuse larger ones. */
+const KEEPALIVE_BYTES = 60_000;
 
-export function setPlayerToken(token: string): boolean {
-  const trimmed = token.trim();
-  if (!UUID_RE.test(trimmed)) return false;
-  try {
-    localStorage.setItem(TOKEN_KEY, trimmed.toLowerCase());
-    return true;
-  } catch {
-    return false;
-  }
-}
+/** The server answered, but not with what was asked for. */
+export class ApiError extends Error {
+  readonly status: number;
+  /** Set where the game has to tell errors of one status apart. */
+  readonly code: string;
 
-export function getPlayerToken(): string | null {
-  try {
-    let token = localStorage.getItem(TOKEN_KEY);
-    if (!token) {
-      token =
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      localStorage.setItem(TOKEN_KEY, token);
-    }
-    return token;
-  } catch {
-    return null;
+  constructor(status: number, code: string) {
+    super(`API returned ${status}`);
+    this.status = status;
+    this.code = code;
   }
 }
 
 async function request<T>(
   path: string,
   options: RequestInit = {},
-  timeoutMs = 3500,
+  { timeoutMs = 3500, player }: { timeoutMs?: number; player?: string } = {},
 ): Promise<T> {
   if (!CLOUD_ENABLED) throw new Error("Cloud API is disabled in standalone build.");
-  const token = getPlayerToken();
+  const token = player ?? getPlayerToken();
   if (!token) throw new Error("No local player token available.");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -71,7 +61,8 @@ async function request<T>(
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new Error(`API returned ${response.status}`);
+      const body: unknown = await response.json().catch(() => null);
+      throw new ApiError(response.status, isPlainRecord(body) && typeof body.code === "string" ? body.code : "");
     }
     return (await response.json()) as T;
   } finally {
@@ -79,20 +70,114 @@ async function request<T>(
   }
 }
 
-export async function syncSaveToCloud(game: GameProgress): Promise<boolean> {
+export interface CloudSaveResponse {
+  slot: string;
+  version: number;
+  saved_at: string;
+  checksum: string;
+  byte_size: number;
+  /** The signed-in device that wrote it. Empty if a guest did. */
+  device: string;
+  game: unknown;
+}
+
+export interface SignedUp {
+  token: string;
+  username: string;
+}
+
+export interface SignedIn extends SignedUp {
+  save: CloudSaveResponse | null;
+}
+
+/** Give the guest of this browser a username. */
+export function signUp(username: string): Promise<SignedUp> {
+  return request(
+    "/game/account/sign-up/",
+    { method: "POST", body: JSON.stringify({ username }) },
+    { timeoutMs: SAVE_TIMEOUT_MS },
+  );
+}
+
+export function signIn(username: string): Promise<SignedIn> {
+  return request(
+    "/game/account/sign-in/",
+    { method: "POST", body: JSON.stringify({ username }) },
+    { timeoutMs: SAVE_TIMEOUT_MS },
+  );
+}
+
+/** The username of a player, or null for a guest. Throws if the server cannot be asked. */
+export async function fetchUsername(player?: string): Promise<string | null> {
+  const profile = await request<{ player: { username: string | null } }>(
+    "/game/profile/",
+    { method: "GET" },
+    { timeoutMs: SAVE_TIMEOUT_MS, player },
+  );
+  return profile.player.username;
+}
+
+/** What the server keeps for a player, or null if that is nothing. Throws if it cannot be asked. */
+export async function fetchCloudSave(
+  slot: "auto" | "backup" = "auto",
+  player?: string,
+): Promise<CloudSaveResponse | null> {
   try {
-    await request("/game/save/", {
-      method: "POST",
-      body: JSON.stringify({
-        slot: "auto",
-        version: game.version,
-        payload: game,
-      }),
-    });
-    return true;
-  } catch {
-    return false;
+    return await request<CloudSaveResponse>(
+      `/game/save/?slot=${slot}`,
+      { method: "GET" },
+      { timeoutMs: SAVE_TIMEOUT_MS, player },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
   }
+}
+
+/** "conflict": another device of the player has saved something this one does not know. */
+export type UploadResult = "stored" | "conflict" | "failed";
+
+/**
+ * Back up the Story Mode restaurant of whoever plays. `base` is the checksum of
+ * the save it replaces: the last one this device knows, unless told otherwise.
+ */
+export async function syncSaveToCloud(game: GameProgress, base?: string): Promise<UploadResult> {
+  // The cloud slot belongs to Story Mode.
+  if (!CLOUD_ENABLED || game.ext) return "failed";
+  const player = getPlayerToken() ?? undefined;
+  const account = getAccount();
+  const body = JSON.stringify({
+    slot: "auto",
+    version: game.version,
+    payload: game,
+    ...(account ? { device: account.device, base: base ?? account.shared?.checksum ?? "" } : {}),
+  });
+  // The last save leaves while the page closes.
+  const closing = typeof document !== "undefined" && document.visibilityState === "hidden";
+  const keepalive = closing && new TextEncoder().encode(body).length < KEEPALIVE_BYTES;
+  try {
+    const stored = await request<{ checksum: string }>(
+      "/game/save/",
+      { method: "POST", body, keepalive },
+      { timeoutMs: SAVE_TIMEOUT_MS, player },
+    );
+    if (account && player) {
+      rememberShared(player, stored.checksum, { savedAt: game.lastSavedAt ?? "", game });
+    }
+    return "stored";
+  } catch (error) {
+    return error instanceof ApiError && error.code === "save_conflict" ? "conflict" : "failed";
+  }
+}
+
+/** Keep a restaurant that is about to be replaced next to the account's current one. */
+export async function storeCloudBackup(version: number, payload: unknown): Promise<void> {
+  const device = getAccount()?.device ?? "";
+  await request(
+    "/game/save/",
+    { method: "POST", body: JSON.stringify({ slot: "backup", version, payload, device }) },
+    { timeoutMs: SAVE_TIMEOUT_MS },
+  );
 }
 
 export async function syncOrderToCloud(record: ServedRecord): Promise<boolean> {
@@ -156,23 +241,6 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
     { method: "GET" },
   );
   return data.leaderboard;
-}
-
-export interface CloudSaveResponse {
-  slot: string;
-  version: number;
-  saved_at: string;
-  checksum: string;
-  byte_size: number;
-  game: unknown;
-}
-
-export async function fetchCloudSave(): Promise<CloudSaveResponse | null> {
-  try {
-    return await request<CloudSaveResponse>("/game/save/?slot=auto", { method: "GET" });
-  } catch {
-    return null;
-  }
 }
 
 export async function fetchProgression(): Promise<unknown | null> {

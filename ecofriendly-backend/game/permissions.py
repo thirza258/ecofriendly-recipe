@@ -1,7 +1,8 @@
-"""Token-based anonymous player identity.
+"""Token-based player identity.
 
 The browser stores a random UUID and sends it as X-Player-Token. There is no
-password or email: the token is the account. Player endpoints reject missing or
+password or email: the token is the account. A player can choose a username, and
+signing in with it returns the token. Player endpoints reject missing or
 malformed tokens and scope every query to the requesting player.
 """
 

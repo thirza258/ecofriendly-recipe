@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { useGameStore } from "../../stores/gameStore";
 import { useSettingsStore } from "../../stores/settingsStore";
-import { CUSTOMER_BY_ID } from "../../domain/customers";
-import { INGREDIENTS_BY_ID } from "../../domain/ingredients";
+import { useRules } from "../../hooks/useRules";
 import { formatGameClock } from "../../domain/config";
 import type { ServedRecord } from "../../domain/types";
 import { CustomerSprite } from "../../sprites/sprites";
@@ -19,13 +18,14 @@ type LogFilter = "all" | "perfect" | "learning";
 
 function LogEntry({ record }: { record: ServedRecord }) {
   const showNumbers = useSettingsStore((state) => state.showFlavorNumbers);
-  const archetype = CUSTOMER_BY_ID[record.archetypeId];
+  const rules = useRules();
+  const archetype = rules.customerById[record.archetypeId];
   return (
     <details className="group border border-white/5 bg-white/[0.02]">
       <summary className="flex cursor-pointer list-none items-center gap-1.5 px-1.5 py-1 hover:bg-white/[0.03]">
         <div className="flex h-7 w-7 flex-none items-center justify-center border border-black/40 bg-black/20">
           {archetype && (
-            <CustomerSprite variant={archetype.sprite} size={21} alt={archetype.name} />
+            <CustomerSprite variant={archetype.sprite} outfit={archetype.outfit} drawing={archetype.drawing} size={21} alt={archetype.name} />
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -65,7 +65,7 @@ function LogEntry({ record }: { record: ServedRecord }) {
 
         <div className="mt-2 flex flex-wrap items-center gap-1">
           {record.ingredients.map((ingredient) => {
-            const definition = INGREDIENTS_BY_ID[ingredient.ingredientId];
+            const definition = rules.ingredientById[ingredient.ingredientId];
             return (
               <span
                 key={`${record.id}-${ingredient.ingredientId}`}
@@ -126,18 +126,19 @@ function LogEntry({ record }: { record: ServedRecord }) {
 export function ServedLog() {
   const progress = useGameStore((state) => state.progress);
   const [filter, setFilter] = useState<LogFilter>("all");
+  const learningBelow = useRules().params.scoring.good;
   const records = useMemo(() => {
     if (!progress) return [];
     const reversed = [...progress.servedLog].reverse();
     if (filter === "perfect") return reversed.filter((record) => record.perfect);
     if (filter === "learning")
-      return reversed.filter((record) => record.score < 65);
+      return reversed.filter((record) => record.score < learningBelow);
     return reversed;
-  }, [progress, filter]);
+  }, [progress, filter, learningBelow]);
 
   if (!progress) return null;
   const perfectCount = progress.servedLog.filter((record) => record.perfect).length;
-  const learningCount = progress.servedLog.filter((record) => record.score < 65).length;
+  const learningCount = progress.servedLog.filter((record) => record.score < learningBelow).length;
   let lastDay: number | null = null;
 
   return (

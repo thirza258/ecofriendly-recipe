@@ -4,25 +4,41 @@ import { PixelIcon, StarRating } from "../../sprites/icons";
 import { FlavorGuide } from "./FlavorGuide";
 import { ReputationPanel } from "./ReputationPanel";
 import { ServedLog } from "./ServedLog";
+import { onDemand } from "../ui/onDemand";
 import { playSfx } from "../../services/audio";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
 
-type InfoTab = "guide" | "reputation" | "log";
+// Only configured games have these, so Story Mode does not load them.
+const RunPanel = onDemand("panel", () => import("../run/RunPanel").then((module) => module.RunPanel));
+const GuestsPanel = onDemand("panel", () => import("../run/GuestsPanel").then((module) => module.GuestsPanel));
+const FinancePanel = onDemand("panel", () => import("../run/FinancePanel").then((module) => module.FinancePanel));
 
-const TABS: Array<{
+type InfoTab = "guide" | "reputation" | "log" | "run" | "guests" | "finance";
+
+interface TabEntry {
   id: InfoTab;
   label: string;
-  icon: "book" | "star" | "list";
-}> = [
+  icon: "book" | "star" | "list" | "trophy" | "people" | "coin";
+}
+
+const TABS: TabEntry[] = [
   { id: "guide", label: "Flavor Guide", icon: "book" },
   { id: "reputation", label: "Reputation", icon: "star" },
   { id: "log", label: "Served Log", icon: "list" },
 ];
+const RUN_TAB: TabEntry = { id: "run", label: "This game", icon: "trophy" };
+const GUESTS_TAB: TabEntry = { id: "guests", label: "Regulars", icon: "people" };
+const FINANCE_TAB: TabEntry = { id: "finance", label: "Finances", icon: "coin" };
 
 export function InfoPanel() {
   const progress = useGameStore((state) => state.progress);
-  const [tab, setTab] = useState<InfoTab>("guide");
+  const run = useGameStore((state) => state.run);
+  const { finance } = useRules().params.upkeep;
+  const [chosen, setTab] = useState<InfoTab>(run && run.objectives.length > 0 ? "run" : "guide");
   if (!progress) return null;
+  const tabs = run ? [RUN_TAB, ...TABS, GUESTS_TAB, ...(finance ? [FINANCE_TAB] : [])] : TABS;
+  const tab = tabs.some((entry) => entry.id === chosen) ? chosen : "guide";
 
   return (
     <section className="pane h-full" aria-label={t("Information")}>
@@ -38,8 +54,12 @@ export function InfoPanel() {
         </span>
       </header>
 
-      <div className="tab-strip" role="tablist" aria-label={t("Information sections")}>
-        {TABS.map((entry) => {
+      <div
+        className={`tab-strip ${run ? "hide-scrollbar overflow-x-auto overflow-y-hidden" : ""}`}
+        role="tablist"
+        aria-label={t("Information sections")}
+      >
+        {tabs.map((entry) => {
           const active = tab === entry.id;
           return (
             <button
@@ -76,6 +96,9 @@ export function InfoPanel() {
         {tab === "guide" && <FlavorGuide />}
         {tab === "reputation" && <ReputationPanel />}
         {tab === "log" && <ServedLog />}
+        {tab === "run" && <RunPanel />}
+        {tab === "guests" && <GuestsPanel />}
+        {tab === "finance" && <FinancePanel />}
       </div>
     </section>
   );

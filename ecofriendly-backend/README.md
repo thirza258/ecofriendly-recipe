@@ -1,7 +1,7 @@
 # DinnerBits — Backend
 
-Django 6 + Django REST Framework API for saves, anonymous players, server-verified
-orders, reports, progression, and leaderboards. Gameplay runs in the browser; the API is
+Django 6 + Django REST Framework API for saves, players with or without a username,
+server-verified orders, reports, progression, and leaderboards. Gameplay runs in the browser; the API is
 never on the critical path.
 
 ## Local setup
@@ -26,14 +26,15 @@ python manage.py test game
 python manage.py check
 ```
 
-27 tests cover token auth and ownership, save round-trips/checksums/inventory sync,
+The tests cover token auth and ownership, signing up and in with a username, saves from
+several devices, save round-trips/checksums/inventory sync,
 idempotent server-computed orders, upgrade transactions, reports, leaderboards,
 and deterministic flavor math.
 
 ## Catalog seeding
 
 `game/data/catalogs.json` is generated from the frontend's canonical game data and loaded
-by `python manage.py seed_game` (idempotent). It contains 39 ingredients, 10 customers,
+by `python manage.py seed_game` (idempotent). It contains 90 ingredients, 72 customers,
 9 upgrades, 5 employees, and 18 achievements. The Docker entrypoint runs migrations,
 seeding, collectstatic, then Gunicorn.
 
@@ -45,6 +46,9 @@ host port **7345** is exposed.
 
 ## API
 
-See `../docs/API_SPECIFICATION.md`. Player endpoints require an anonymous
-`X-Player-Token` UUID header. Public catalog endpoints, health, and the leaderboard do not.
+See `../docs/API_SPECIFICATION.md`. Player endpoints require an `X-Player-Token` UUID
+header. Signing in with a username returns it. Public catalog endpoints, health, and the
+leaderboard do not.
 Never deploy with the example secret; set `SECRET_KEY` and `POSTGRES_PASSWORD` in `.env`.
+Accounts have no password, so only a rate limit slows down guessing usernames. Set
+`TRUSTED_PROXIES` as well, or clients can get around it.

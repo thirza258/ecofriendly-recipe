@@ -1,6 +1,9 @@
 import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { useGameStore } from "./game/stores/gameStore";
 import { useSettingsStore } from "./game/stores/settingsStore";
+import { useAccountStore } from "./game/stores/accountStore";
+import { ACCOUNT_KEY } from "./game/services/identity";
+import { SAVE_KEYS } from "./game/services/saveService";
 import { useAudioUnlock, useSettingsEffects } from "./game/hooks/useEnvironment";
 import { MainMenu } from "./game/screens/MainMenu";
 import { NewGameScreen } from "./game/screens/NewGameScreen";
@@ -11,9 +14,20 @@ import { SettingsModal } from "./game/components/modals/SettingsModal";
 import { HelpModal } from "./game/components/modals/HelpModal";
 import { CreditsModal } from "./game/components/modals/CreditsModal";
 import { LoadGameModal } from "./game/components/modals/LoadGameModal";
+import { SaveChoiceModal } from "./game/components/modals/SaveChoiceModal";
 import { ToastStack } from "./game/components/ui/ToastStack";
+import { fetchRemainingParts, onDemand } from "./game/components/ui/onDemand";
 import { PixelIcon } from "./game/sprites/icons";
-import { isLanguage, setLanguage } from "./game/i18n";
+import { useTextVersion } from "./game/hooks/useTexts";
+import { isLanguage, loadExtendedTexts, setLanguage } from "./game/i18n";
+
+// The editors are large and many players never open them, so the game starts without them.
+const ConfigurationStudio = onDemand("screen", () => import("./game/screens/ConfigurationStudio").then((module) => module.ConfigurationStudio));
+const CustomGames = onDemand("screen", () => import("./game/screens/CustomGames").then((module) => module.CustomGames));
+const ScenarioCreator = onDemand("screen", () => import("./game/screens/ScenarioCreator").then((module) => module.ScenarioCreator));
+
+/** Time the menu gets for itself before the rest of the game is fetched in the background. */
+const BACKGROUND_FETCH_DELAY = 2500;
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -81,12 +95,16 @@ class ErrorBoundary extends Component<
 function DinnerBitsApp() {
   const screen = useGameStore((state) => state.screen);
   const language = useSettingsStore((state) => state.language);
-  useEffect(() => {
-    setLanguage(language);
-    useGameStore.getState().refreshGeneratedText();
-  }, [language]);
+  const texts = useTextVersion();
+  useEffect(() => setLanguage(language), [language]);
+  useEffect(() => void loadExtendedTexts(), []);
+  useEffect(() => useGameStore.getState().refreshGeneratedText(), [texts]);
   useAudioUnlock();
   useSettingsEffects();
+  useEffect(() => {
+    const timer = window.setTimeout(() => void fetchRemainingParts(), BACKGROUND_FETCH_DELAY);
+    return () => window.clearTimeout(timer);
+  }, []);
   const setFullscreen = useSettingsStore((state) => state.setFullscreen);
   const setLanguagePreference = useSettingsStore((state) => state.setLanguage);
 
@@ -112,11 +130,19 @@ function DinnerBitsApp() {
     };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") saveOnExit();
+      // The player may come back from another device.
+      else void useAccountStore.getState().check();
+    };
+    // Other tabs share the storage. `clear()` has no key.
+    const onStorage = ({ key }: StorageEvent) => {
+      if (key === null || key === ACCOUNT_KEY || key === SAVE_KEYS.AUTO_KEY) useAccountStore.getState().refresh();
     };
     window.addEventListener("beforeunload", saveOnExit);
     window.addEventListener("pagehide", saveOnExit);
+    window.addEventListener("storage", onStorage);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("beforeunload", saveOnExit);
       window.removeEventListener("pagehide", saveOnExit);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -130,11 +156,15 @@ function DinnerBitsApp() {
       {screen === "gameplay" && <Gameplay />}
       {screen === "creative" && <CreativeKitchen />}
       {screen === "challenge" && <ChallengeKitchen />}
+      {screen === "studio" && <ConfigurationStudio />}
+      {screen === "custom" && <CustomGames />}
+      {screen === "scenarios" && <ScenarioCreator />}
 
       <SettingsModal />
       <HelpModal />
       <CreditsModal />
       <LoadGameModal />
+      <SaveChoiceModal />
       <ToastStack />
     </div>
   );

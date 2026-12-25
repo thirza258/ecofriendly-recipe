@@ -1,19 +1,58 @@
 import { useGameStore } from "../../stores/gameStore";
 import { useSettingsStore } from "../../stores/settingsStore";
-import {
-  CATEGORY_BY_KEY,
-  INGREDIENTS_BY_ID,
-  freshnessLabel,
-  rarityLabel,
-} from "../../domain/ingredients";
-import { FLAVORS, FLAVOR_ORDER } from "../../domain/flavors";
-import { stockCap } from "../../domain/upgrades";
-import { CUSTOMER_BY_ID } from "../../domain/customers";
-import { IngredientIcon, FlavorIcon } from "../../sprites/food";
+import { freshnessLabel, ingredientUnlocked, rarityLabel } from "../../domain/ingredients";
+import { marketQuote, shelfLimit } from "../../domain/market";
+import { hidesCraving } from "../../domain/service";
+import { ingredientLevel } from "../../domain/upgrades";
+import { CategoryIcon, IngredientIcon, FlavorIcon } from "../../sprites/food";
 import { PixelIcon } from "../../sprites/icons";
+import type { Ingredient } from "../../domain/types";
 import { Modal } from "../ui/Modal";
 import { TargetFlavorChips } from "../ui/FlavorUI";
+import { useRules } from "../../hooks/useRules";
 import { t } from "../../i18n";
+
+const COOKING_EFFECTS = {
+  mellow: "Mellow: softens the strongest flavor",
+  brighten: "Brighten: lifts the weakest flavor present",
+  deepen: "Deepen: adds umami",
+} as const;
+
+/** Properties that only configured ingredients have. */
+function IngredientFacts({ ingredient }: { ingredient: Ingredient }) {
+  const rules = useRules();
+  const facts: string[] = [];
+  if (ingredient.origin) facts.push(t("From {place}", { place: ingredient.origin }));
+  if (ingredient.local) facts.push(t("Locally sourced"));
+  if (ingredient.texture) facts.push(t("Texture: {texture}", { texture: ingredient.texture }));
+  if (ingredient.cookingEffect && ingredient.cookingEffect !== "none") {
+    facts.push(t(COOKING_EFFECTS[ingredient.cookingEffect]));
+  }
+  if (ingredient.intensity !== undefined && ingredient.intensity !== 1) {
+    facts.push(t("Intensity ×{value}", { value: ingredient.intensity }));
+  }
+  if (ingredient.impact) facts.push(t("Environmental impact {value}/10", { value: ingredient.impact }));
+  const clashes = (ingredient.avoidWith ?? []).map(
+    (id) => rules.ingredientById[id]?.name ?? rules.categoryByKey[id]?.label ?? id,
+  );
+  if (clashes.length > 0) facts.push(t("Clashes with {names}", { names: clashes.join(", ") }));
+  const tags = ingredient.tags ?? [];
+  if (facts.length === 0 && tags.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-1">
+      {facts.map((fact) => (
+        <span key={fact} className="border border-white/10 bg-black/15 px-1.5 py-0.5 text-[0.56rem] text-cream-300/60">
+          {fact}
+        </span>
+      ))}
+      {tags.map((tag) => (
+        <span key={tag} className="border border-tide-300/20 px-1.5 py-0.5 text-[0.56rem] text-tide-300/80">
+          #{tag}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export function IngredientDetailModal({
   ingredientId,
@@ -27,16 +66,18 @@ export function IngredientDetailModal({
   const progress = useGameStore((state) => state.progress);
   const addToActive = useGameStore((state) => state.addIngredientToActiveSlot);
   const showNumbers = useSettingsStore((state) => state.showFlavorNumbers);
-  const ingredient = ingredientId ? INGREDIENTS_BY_ID[ingredientId] : null;
+  const rules = useRules();
+  const ingredient = ingredientId ? rules.ingredientById[ingredientId] : null;
   if (!progress || !ingredient) return null;
 
   const stock = progress.inventory[ingredient.id];
   const quantity = stock?.quantity ?? 0;
   const freshness = stock?.freshness ?? 100;
-  const cap = stockCap(progress);
-  const category = CATEGORY_BY_KEY[ingredient.category];
+  const cap = shelfLimit(progress, ingredient, rules);
+  const category = rules.categoryByKey[ingredient.category];
   const fresh = freshnessLabel(freshness);
-  const locked = ingredient.unlockLevel > progress.level;
+  const locked = !ingredientUnlocked(ingredient, progress, rules);
+  const price = marketQuote(progress, ingredient, 1, rules).total;
   const seasonal = progress.seasonal.includes(ingredient.id);
 
   const activeSlot =
@@ -51,7 +92,7 @@ export function IngredientDetailModal({
     ? progress.customers.find((customer) => customer.id === activeSlot.visitId)
     : null;
   const activeArchetype = activeCustomer
-    ? CUSTOMER_BY_ID[activeCustomer.archetypeId]
+    ? rules.customerById[activeCustomer.archetypeId]
     : null;
   const inActivePot = activeSlot?.ingredients.find(
     (item) => item.ingredientId === ingredient.id,
@@ -63,7 +104,7 @@ export function IngredientDetailModal({
       title={ingredient.name}
       subtitle={`${category.label} · ${rarityLabel(ingredient.rarity)} · ${
         locked
-          ? t("unlocks at level {level}", { level: ingredient.unlockLevel })
+          ? t("unlocks at level {level}", { level: ingredientLevel(ingredient, progress, rules) })
           : t("in your pantry")
       }`}
       icon="bag"
@@ -130,9 +171,20 @@ export function IngredientDetailModal({
           <p className="text-[0.8rem] leading-relaxed text-cream-200/85">
             {ingredient.description}
           </p>
-          <p className="mt-2 border-l-2 border-ember-400/40 pl-2 text-[0.72rem] italic leading-snug text-cream-300/60">
-            {ingredient.note}
-          </p>
+          {ingredient.note && (
+            <p className="mt-2 border-l-2 border-ember-400/40 pl-2 text-[0.72rem] italic leading-snug text-cream-300/60">
+              {ingredient.note}
+            </p>
+          )}
+          {category.description && (
+            <p className="mt-2 flex items-start gap-1.5 text-[0.72rem] leading-snug text-cream-300/75">
+              <CategoryIcon category={category} size={13} />
+              <span>
+                <strong>{category.label}</strong>: {category.description}
+              </span>
+            </p>
+          )}
+          <IngredientFacts ingredient={ingredient} />
           <div className="mt-3 grid grid-cols-2 gap-1.5 text-[0.65rem] sm:grid-cols-4">
             <div className="border border-white/10 bg-black/15 px-2 py-1">
               <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">{t("Stock")}</div>
@@ -150,7 +202,7 @@ export function IngredientDetailModal({
               <div className="text-[0.48rem] uppercase tracking-wide text-cream-300/35">{t("Unit cost")}</div>
               <div className="mt-0.5 flex items-center gap-0.5 font-bold text-ember-300">
                 <PixelIcon name="coin" size={7} />
-                {ingredient.cost}
+                {price}
               </div>
             </div>
             <div className="border border-white/10 bg-black/15 px-2 py-1">
@@ -169,9 +221,9 @@ export function IngredientDetailModal({
           <span className="text-[0.55rem] text-cream-300/35">{t("0–5 intensity")}</span>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          {FLAVOR_ORDER.map((flavor) => {
+          {rules.visibleFlavors.map((flavor) => {
             const value = ingredient.flavors[flavor];
-            const meta = FLAVORS[flavor];
+            const meta = rules.flavors[flavor];
             return (
               <div key={flavor} className="flex items-center gap-2">
                 <FlavorIcon flavor={flavor} size={12} />
@@ -199,7 +251,7 @@ export function IngredientDetailModal({
         </div>
       </div>
 
-      {activeCustomer && (
+      {activeCustomer && activeArchetype && !hidesCraving(activeArchetype, rules) && (
         <div className="mt-3 border border-white/10 bg-black/15 p-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[0.6rem] text-cream-300/45">

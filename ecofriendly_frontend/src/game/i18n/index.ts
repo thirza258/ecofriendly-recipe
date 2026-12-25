@@ -28,12 +28,27 @@ export const DEFAULT_LANGUAGE: Language = "en";
 
 export type TranslationDict = Record<string, string>;
 
-const LOCALES: Record<Exclude<Language, "en">, TranslationDict> = {
+type TranslatedLanguage = Exclude<Language, "en">;
+
+const LOCALES: Record<TranslatedLanguage, TranslationDict> = {
   es,
   id,
   ja,
   zh,
   hi,
+};
+
+/**
+ * Texts of the editors, the laboratory, custom games, and star guests, and of
+ * newer ingredients and guests. They are larger than the rest of the interface
+ * together, so only those of the chosen language are fetched, at the start.
+ */
+const EXTENDED_LOCALES: Record<TranslatedLanguage, () => Promise<{ texts: TranslationDict }>> = {
+  es: () => import("./extended/es"),
+  id: () => import("./extended/id"),
+  ja: () => import("./extended/ja"),
+  zh: () => import("./extended/zh"),
+  hi: () => import("./extended/hi"),
 };
 
 export function isLanguage(value: unknown): value is Language {
@@ -42,16 +57,57 @@ export function isLanguage(value: unknown): value is Language {
 
 let currentLanguage: Language = DEFAULT_LANGUAGE;
 
+const extended: Partial<Record<Language, TranslationDict>> = {};
+let extendedWanted = false;
+
+let version = 0;
+const listeners = new Set<() => void>();
+
+function textsChanged() {
+  version += 1;
+  for (const listener of listeners) listener();
+}
+
+/** Grows whenever t() may answer differently: another language, or more texts. */
+export function textVersion(): number {
+  return version;
+}
+
+export function onTextsChanged(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+async function fetchExtended(language: Language): Promise<void> {
+  if (language === "en" || extended[language]) return;
+  try {
+    extended[language] = (await EXTENDED_LOCALES[language]()).texts;
+  } catch {
+    // Without a connection these texts stay English and everything still works.
+    return;
+  }
+  if (language === currentLanguage) textsChanged();
+}
+
+/** Get the texts beyond the main dictionary, now and after every language change. */
+export function loadExtendedTexts(): Promise<void> {
+  extendedWanted = true;
+  return fetchExtended(currentLanguage);
+}
+
 export function getLanguage(): Language {
   return currentLanguage;
 }
 
 export function setLanguage(language: Language): void {
+  const previous = currentLanguage;
   currentLanguage = isLanguage(language) ? language : DEFAULT_LANGUAGE;
   if (typeof document !== "undefined") {
     document.documentElement.lang = currentLanguage;
     document.documentElement.dir = "ltr";
   }
+  if (extendedWanted) void fetchExtended(currentLanguage);
+  if (previous !== currentLanguage) textsChanged();
 }
 
 export function languageInfo(language: Language): LanguageInfo {
@@ -65,6 +121,11 @@ function interpolate(text: string, vars?: Record<string, string | number>): stri
   );
 }
 
+/** Players name things too, so a text such as "constructor" must not reach the prototype. */
+function find(dict: TranslationDict | undefined, text: string): string | undefined {
+  return dict && Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : undefined;
+}
+
 /**
  * Translate a source English string.
  *
@@ -73,8 +134,8 @@ function interpolate(text: string, vars?: Record<string, string | number>): stri
  */
 export function t(text: string, vars?: Record<string, string | number>): string {
   if (currentLanguage === "en") return interpolate(text, vars);
-  const dict = LOCALES[currentLanguage];
-  return interpolate(dict[text] ?? text, vars);
+  const translated = find(LOCALES[currentLanguage], text) ?? find(extended[currentLanguage], text);
+  return interpolate(translated ?? text, vars);
 }
 
 /** Translate and join a list of display strings. */
@@ -92,16 +153,17 @@ type TextField = string;
 export function localizeRecord<T extends object>(
   record: T,
   fields: readonly TextField[],
+  translate: (text: string) => string = t,
 ): T {
   const fieldSet = new Set<string>(fields);
   return new Proxy(record, {
     get(target, property, receiver) {
       const value = Reflect.get(target, property, receiver);
       if (typeof value === "string" && typeof property === "string" && fieldSet.has(property)) {
-        return t(value);
+        return translate(value);
       }
       if (Array.isArray(value) && typeof property === "string" && fieldSet.has(property)) {
-        return value.map((item) => (typeof item === "string" ? t(item) : item));
+        return value.map((item) => (typeof item === "string" ? translate(item) : item));
       }
       return value;
     },
@@ -109,11 +171,14 @@ export function localizeRecord<T extends object>(
 }
 
 /** Localize a nested reaction pool (`{ perfect: string[], ... }`). */
-export function localizeReactionPool<T extends Record<string, string[]>>(pool: T): T {
+export function localizeReactionPool<T extends Record<string, string[]>>(
+  pool: T,
+  translate: (text: string) => string = t,
+): T {
   return new Proxy(pool, {
     get(target, property, receiver) {
       const value = Reflect.get(target, property, receiver);
-      if (Array.isArray(value)) return value.map((line) => t(line));
+      if (Array.isArray(value)) return value.map((line) => translate(line));
       return value;
     },
   }) as T;
