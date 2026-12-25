@@ -338,4 +338,4 @@ curl http://localhost:7345/api/v1/game/leaderboard/
 - The API stores a random player UUID, the username of players who signed up, a random ID of the browser that wrote a save, chef/restaurant display names, game saves, synced orders, daily reports, and leaderboard statistics.
 - No email, password, IP-based profile, or third-party analytics are stored.
 - The public leaderboard reveals only display name, level, stars, order count, average server score, perfect count, and total server coins. It never reveals usernames, because they open accounts.
-- Deploying publicly: change `SECRET_KEY` and `POSTGRES_PASSWORD`, check `TRUSTED_PROXIES`, keep database ports private, and use HTTPS at your reverse proxy. The provided compose stack publishes only port 7345.
+- Deploying publicly: change `SECRET_KEY` and `POSTGRES_PASSWORD`, check `TRUSTED_PROXIES`, keep database ports private, and use HTTPS at your reverse proxy. The provided compose stack publishes only port 7345, and only to the machine itself.

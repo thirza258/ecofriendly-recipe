@@ -42,7 +42,7 @@ seeding, collectstatic, then Gunicorn.
 
 SQLite is used when `DATABASE_URL` is not set. Docker Compose sets PostgreSQL 16 and a
 named volume. No database or API ports are published by the compose stack; only Nginx on
-host port **7345** is exposed.
+port **7345** of the machine itself is exposed.
 
 ## API
 

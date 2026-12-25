@@ -269,7 +269,8 @@ local: the API is never on the critical path of a tick, ingredient click, or ser
 - Backend: Python 3.12 + Gunicorn; entrypoint waits for PostgreSQL, migrates, seeds,
   collects static files, then starts Gunicorn.
 - PostgreSQL 16 with a named volume.
-- Compose exposes only **web:7345 → container:80**. Backend and database ports are internal.
+- Compose exposes only **web:7345 → container:80**, and only to the machine itself. Backend and
+  database ports are internal.
 - Nginx proxies `/api/`, `/admin/`, and `/static/` to the backend and serves the SPA
   with HTML5 history fallback.
 - `scripts/generate-sitemap.mjs` writes `public/sitemap.xml` and `public/robots.txt`;

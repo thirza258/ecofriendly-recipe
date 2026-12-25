@@ -12,7 +12,7 @@ DinnerBits is a complete transformation of the original Eco-Friendly Recipe app.
 
 ### Docker (recommended)
 
-The full stack — Nginx, the built React game, Django REST API, and PostgreSQL — runs with one command and is exposed on **port 7345** (deliberately not 80/8080).
+The full stack — Nginx, the built React game, Django REST API, and PostgreSQL — runs with one command on **port 7345** (deliberately not 80/8080). Only the machine itself can open it. For the public, put a tunnel or an HTTPS proxy on the same machine in front of it.
 
 ```bash
 cp .env.example .env       # change the two values
@@ -121,7 +121,7 @@ The [configuration guide](docs/CONFIGURATION_GUIDE.md) explains how it all fits 
 | API | Django 6, Django REST Framework, drf-spectacular |
 | Database | PostgreSQL in Docker (SQLite for local development) |
 | Server | Gunicorn + Nginx |
-| Deployment | Docker Compose, public port **7345** |
+| Deployment | Docker Compose, port **7345** on the machine itself |
 
 See:
 

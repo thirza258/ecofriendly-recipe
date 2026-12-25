@@ -60,7 +60,9 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "7345:80"
+      # Only this machine and a tunnel or proxy on it. Whoever reaches the port directly can get
+      # around the limits on requests, and Docker opens published ports in the firewall.
+      - "127.0.0.1:7345:80"
     networks:
       - dinnerbits
 
