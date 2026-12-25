@@ -297,7 +297,7 @@ class AccountTest(TestCase):
         self.assertEqual(codes, [404] * 60 + [429])
         self.assertEqual(self.client.get("/api/v1/health/").status_code, 200)
 
-    @override_settings(REST_FRAMEWORK={**settings.REST_FRAMEWORK, "NUM_PROXIES": 1})
+    @override_settings(REST_FRAMEWORK={**settings.REST_FRAMEWORK, "NUM_PROXIES": 2})
     def test_an_invented_address_does_not_get_around_the_limit(self):
         def guess(forwarded):
             return self.client.post(
@@ -307,10 +307,11 @@ class AccountTest(TestCase):
                 headers={"X-Forwarded-For": forwarded},
             ).status_code
 
-        # The proxy adds the last address. Everything before it is what the client claims.
-        codes = [guess(f"10.0.0.{number}, 203.0.113.7") for number in range(61)]
+        # As behind a Cloudflare Tunnel: Cloudflare adds the visitor, and Nginx adds the
+        # tunnel. Everything before them is what the client claims.
+        codes = [guess(f"10.0.0.{number}, 203.0.113.7, 172.18.0.1") for number in range(61)]
         self.assertEqual(codes, [404] * 60 + [429])
-        self.assertEqual(guess("203.0.113.8"), 404)
+        self.assertEqual(guess("203.0.113.8, 172.18.0.1"), 404)
 
 
 class DeviceTest(TestCase):

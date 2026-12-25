@@ -28,7 +28,7 @@ Rate limits per address, counted by each worker process:
 | All | `1200/hour` | `API_THROTTLE_RATE` |
 | Signing up and signing in | `60/hour` | `ACCOUNT_THROTTLE_RATE` |
 
-Set `TRUSTED_PROXIES` to the number of proxies in front of Django: `1` for the Nginx of the Compose stack, plus one for each proxy in front of it. Without it, clients get around the limits by sending an `X-Forwarded-For` header of their own. A number that is too low counts all players as one.
+`TRUSTED_PROXIES` is the number of proxies in front of Django. The Compose stack sets it to `2`: its own Nginx and a Cloudflare Tunnel, or one other proxy, in front of it. If the number is missing or too high, clients get around the limits by sending an `X-Forwarded-For` header of their own. If it is too low, all players count as one.
 
 ## Public endpoints
 
@@ -338,4 +338,4 @@ curl http://localhost:7345/api/v1/game/leaderboard/
 - The API stores a random player UUID, the username of players who signed up, a random ID of the browser that wrote a save, chef/restaurant display names, game saves, synced orders, daily reports, and leaderboard statistics.
 - No email, password, IP-based profile, or third-party analytics are stored.
 - The public leaderboard reveals only display name, level, stars, order count, average server score, perfect count, and total server coins. It never reveals usernames, because they open accounts.
-- Deploying publicly: change `SECRET_KEY` and `POSTGRES_PASSWORD`, set `TRUSTED_PROXIES`, keep database ports private, and use HTTPS at your reverse proxy. The provided compose stack publishes only port 7345.
+- Deploying publicly: change `SECRET_KEY` and `POSTGRES_PASSWORD`, check `TRUSTED_PROXIES`, keep database ports private, and use HTTPS at your reverse proxy. The provided compose stack publishes only port 7345.

@@ -50,5 +50,5 @@ See `../docs/API_SPECIFICATION.md`. Player endpoints require an `X-Player-Token`
 header. Signing in with a username returns it. Public catalog endpoints, health, and the
 leaderboard do not.
 Never deploy with the example secret; set `SECRET_KEY` and `POSTGRES_PASSWORD` in `.env`.
-Accounts have no password, so only a rate limit slows down guessing usernames. Set
-`TRUSTED_PROXIES` as well, or clients can get around it.
+Accounts have no password, so only a rate limit slows down guessing usernames. It needs the
+right `TRUSTED_PROXIES`, which the compose stack sets for a Cloudflare Tunnel in front of it.

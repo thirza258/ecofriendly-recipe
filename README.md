@@ -168,7 +168,7 @@ Copy `.env.example` to `.env` before a public deployment and change:
 
 - `SECRET_KEY`
 - `POSTGRES_PASSWORD`
-- `TRUSTED_PROXIES` — the number of proxies in front of Django. Without it, visitors can get around the limit that slows down guessing usernames.
+- `TRUSTED_PROXIES` — only if the stack is not behind a Cloudflare Tunnel or exactly one other proxy. The limit that slows down guessing usernames depends on it. `.env.example` explains the number.
 
 Optional frontend build variables:
 
